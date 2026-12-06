@@ -1,0 +1,45 @@
+"use server";
+
+import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { auth } from "@/lib/auth";
+import { tierlistInputSchema } from "./board";
+import { createTierlist, saveTierlist } from "./repository";
+
+export async function createTierlistAction(title: unknown) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return { error: "Sign in to create a tierlist." };
+  const parsed = z
+    .string()
+    .trim()
+    .min(1, "Enter a title.")
+    .max(100)
+    .safeParse(title);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const id = await createTierlist(session.user.id, parsed.data);
+  revalidatePath("/dashboard");
+  return { id };
+}
+
+export async function saveTierlistAction(id: unknown, input: unknown) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return { error: "Sign in to save changes." };
+  const parsedId = z.uuid().safeParse(id);
+  const parsed = tierlistInputSchema.safeParse(input);
+  if (!parsedId.success || !parsed.success)
+    return { error: "Check the title, rows, and items before saving." };
+  const version = await saveTierlist(
+    parsedId.data,
+    session.user.id,
+    parsed.data,
+  );
+  if (version === null)
+    return {
+      error:
+        "Unable to save. You must be the author, and the tierlist must not have changed in another tab. Reload before trying again.",
+    };
+  revalidatePath("/dashboard");
+  revalidatePath(`/dashboard/${parsedId.data}`);
+  return { version };
+}

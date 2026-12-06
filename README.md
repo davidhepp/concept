@@ -34,3 +34,15 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Tierlists
+
+- `/dashboard` lists public tierlists, most recently updated first.
+- Signed-in Discord users can create tierlists at `/dashboard/new`.
+- The author can upload images, drag them between tiers, reorder them, and edit tier labels, colors, and order. Select an image to rename it, remove it, or move it using the tier menu.
+- Click **Save changes** to publish edits. Everyone else has view access only; save and upload endpoints enforce author ownership.
+- Up to 100 images and 15 tiers per tierlist. PNG, JPEG, and WebP uploads are limited to 5 MB each and converted to WebP thumbnails stored in PostgreSQL.
+
+Apply application database migrations with `npm run db:migrate` after setting `DATABASE_URL`. This assumes the existing Better Auth tables have already been migrated. Migration tracking makes this command safe to rerun.
+
+Run `npm test` for board and image checks, and `npm run test:db` for database ownership, concurrency, and ordering checks. Database tests roll back all fixture records. Node.js 22.18+ is required for the native TypeScript test runner.

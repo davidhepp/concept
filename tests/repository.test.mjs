@@ -1,0 +1,117 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { Pool } from "pg";
+
+// Native Node tests resolve the same TypeScript aliases as Next.js.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith("@/"))
+      return nextResolve(
+        new URL(`../${specifier.slice(2)}.ts`, import.meta.url).href,
+        context,
+      );
+    if (
+      context.parentURL?.endsWith(".ts") &&
+      specifier.startsWith(".") &&
+      !/\.[a-z]+$/.test(specifier)
+    ) {
+      return nextResolve(
+        new URL(`${specifier}.ts`, context.parentURL).href,
+        context,
+      );
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+test(
+  "database enforces author-only edits, image ownership, versions, and recent-first sorting",
+  { skip: !process.env.DATABASE_URL },
+  async () => {
+    const pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      connectionTimeoutMillis: 10_000,
+    });
+    const client = await pool.connect();
+    globalThis.tierlistPool = client;
+    try {
+      await client.query("begin");
+      const { createTierlist, saveTierlist, getTierlist, listTierlists } =
+        await import("../lib/tierlists/repository.ts");
+      const author = crypto.randomUUID();
+      const other = crypto.randomUUID();
+      for (const id of [author, other]) {
+        await client.query(
+          `insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt") values ($1, 'Temporary test user', $2, false, now(), now())`,
+          [id, `${id}@example.invalid`],
+        );
+      }
+      const first = await createTierlist(author, "First test tierlist");
+      const second = await createTierlist(other, "Second test tierlist");
+      const initial = await getTierlist(first);
+      const input = {
+        title: "Updated title",
+        description: "Saved",
+        board: initial.board,
+        version: 0,
+      };
+      assert.equal(
+        await saveTierlist(first, other, input),
+        null,
+        "non-authors cannot update",
+      );
+      assert.equal((await getTierlist(first)).title, "First test tierlist");
+      const foreignImage = crypto.randomUUID();
+      await client.query(
+        "insert into tierlist_image (id, tierlist_id, data) values ($1, $2, $3)",
+        [foreignImage, second, Buffer.from("test")],
+      );
+      const item = {
+        id: crypto.randomUUID(),
+        imageId: foreignImage,
+        label: "Test",
+        rowId: null,
+      };
+      assert.equal(
+        await saveTierlist(first, author, {
+          ...input,
+          board: { ...input.board, items: [item] },
+        }),
+        null,
+        "images must belong to this tierlist",
+      );
+      const ownImage = crypto.randomUUID();
+      await client.query(
+        "insert into tierlist_image (id, tierlist_id, data) values ($1, $2, $3)",
+        [ownImage, first, Buffer.from("test")],
+      );
+      const valid = {
+        ...input,
+        board: { ...input.board, items: [{ ...item, imageId: ownImage }] },
+      };
+      assert.equal(await saveTierlist(first, author, valid), 1);
+      assert.equal(
+        await saveTierlist(first, author, valid),
+        null,
+        "stale tabs cannot overwrite",
+      );
+      const saved = await getTierlist(first);
+      assert.equal(saved.title, "Updated title");
+      assert.equal(saved.board.items[0].imageId, ownImage);
+      const ordered = (await listTierlists()).filter((row) =>
+        [first, second].includes(row.id),
+      );
+      assert.deepEqual(
+        ordered.map((row) => row.id),
+        [first, second],
+      );
+      assert.equal(await getTierlist(crypto.randomUUID()), null);
+    } finally {
+      await client.query("rollback"); // All test users, lists, and images are discarded.
+      client.release();
+      await pool.end();
+      delete globalThis.tierlistPool;
+    }
+  },
+);

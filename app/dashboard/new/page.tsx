@@ -1,0 +1,23 @@
+import { Suspense } from "react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+import { CreateTierlistForm } from "@/components/tierlists/create-tierlist-form";
+import { Skeleton } from "@/components/ui/skeleton";
+
+async function NewTierlist() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) redirect("/login");
+  return <CreateTierlistForm />;
+}
+
+export default function NewTierlistPage() {
+  return (
+    <div className="mx-auto max-w-3xl space-y-7">
+      <h2 className="text-xl font-semibold">New tierlist</h2>
+      <Suspense fallback={<Skeleton className="h-32 w-full" />}>
+        <NewTierlist />
+      </Suspense>
+    </div>
+  );
+}
