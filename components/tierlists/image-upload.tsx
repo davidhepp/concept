@@ -46,7 +46,7 @@ export function ImageUpload({
         accept="image/png,image/jpeg,image/webp"
         multiple
         disabled={disabled}
-        className="sr-only"
+        className="hidden"
         tabIndex={-1}
         aria-label="Upload tierlist images"
         onChange={(event) => {

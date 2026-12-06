@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={cn("dark h-full font-sans antialiased", inter.variable)}>
+    <html lang="en" className={cn("dark h-full overscroll-x-none font-sans antialiased", inter.variable)}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

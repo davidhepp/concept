@@ -10,11 +10,11 @@ export const metadata: Metadata = {
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-[#0c0c0e] md:flex-row">
+    <div className="flex min-h-dvh max-w-full flex-col bg-[#0c0c0e] md:flex-row">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <DashboardHeader />
-        <main className="flex-1 px-6 py-8 sm:px-8">{children}</main>
+        <main className="min-w-0 flex-1 px-6 py-8 sm:px-8">{children}</main>
       </div>
     </div>
   );

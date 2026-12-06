@@ -18,11 +18,11 @@ export function TierlistEditor({ tierlist, onClose, onSaved }: {
   const editor = useTierlistEditor(tierlist);
   const busy = editor.saving || editor.uploading;
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 max-w-full space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Edit tierlist</h2>
-        <div className="flex items-center gap-3">
-          <span role="status" className="text-xs text-muted-foreground">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <span role="status" className="break-words text-xs text-muted-foreground">
             {editor.uploading
               ? "Uploading images…"
               : editor.dirty
@@ -57,7 +57,7 @@ export function TierlistEditor({ tierlist, onClose, onSaved }: {
         className="min-w-0 space-y-6 disabled:opacity-70"
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             <Label htmlFor="tierlist-title">Title</Label>
             <Input
               id="tierlist-title"
@@ -66,7 +66,7 @@ export function TierlistEditor({ tierlist, onClose, onSaved }: {
               onChange={(event) => editor.setTitle(event.target.value)}
             />
           </div>
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             <Label htmlFor="tierlist-description">Description</Label>
             <Textarea
               id="tierlist-description"

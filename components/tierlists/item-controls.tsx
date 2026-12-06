@@ -25,7 +25,7 @@ export function ItemControls({
 }) {
   return (
     <div className="flex flex-wrap items-end gap-3 rounded-lg border border-border p-4">
-      <div className="grid min-w-40 flex-1 gap-2">
+      <div className="grid min-w-0 basis-40 flex-1 gap-2">
         <Label htmlFor="item-label">Image label</Label>
         <Input
           id="item-label"
