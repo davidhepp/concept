@@ -4,39 +4,59 @@ import { useState } from "react";
 import { Pencil } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import type { Tierlist } from "@/lib/tierlists/repository";
+import { useTierlistCollaboration } from "@/hooks/use-tierlist-collaboration";
 import { Button } from "@/components/ui/button";
 import { BoardView } from "./board-view";
 import { TierlistEditor } from "./tierlist-editor";
+import { EditAccessDialog } from "./edit-access-dialog";
+import { RequestEditAccess } from "./request-edit-access";
 
 export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
-  const { data: session } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   const [editingAs, setEditingAs] = useState<string | null>(null);
   const [savedTierlist, setSavedTierlist] = useState<Tierlist | null>(null);
-  const current =
+  const initial =
     savedTierlist?.id === tierlist.id &&
     savedTierlist.version >= tierlist.version
       ? savedTierlist
       : tierlist;
-  const canEdit = Boolean(
+  const collaboration = useTierlistCollaboration(initial, session?.user.id);
+  const current = collaboration.tierlist;
+  const canManage = Boolean(
     session &&
-    (session.user.id === current.authorId ||
-      session.user.role?.split(",").includes("admin")),
+    (collaboration.access?.canManage ??
+      (session.user.id === current.authorId ||
+        session.user.role?.split(",").includes("admin"))),
   );
+  const canEdit = Boolean(
+    session && (collaboration.access?.canEdit ?? canManage),
+  );
+  const accessDialog = canManage ? (
+    <EditAccessDialog
+      id={current.id}
+      entries={collaboration.access?.entries ?? []}
+      onChanged={collaboration.refresh}
+    />
+  ) : null;
 
   if (canEdit && session && editingAs === `${current.id}:${session.user.id}`) {
     return (
-      <TierlistEditor
-        key={current.id}
-        tierlist={current}
-        onClose={() => setEditingAs(null)}
-        onSaved={(saved) => {
-          setSavedTierlist(saved);
-          setEditingAs(null);
-        }}
-      />
+      <div className="space-y-5">
+        <TierlistEditor
+          key={current.id}
+          tierlist={current}
+          canManage={canManage}
+          onClose={() => setEditingAs(null)}
+          onSaved={(saved) => {
+            setSavedTierlist(saved);
+            setEditingAs(null);
+            void collaboration.refresh();
+          }}
+        />
+        {accessDialog}
+      </div>
     );
   }
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -53,8 +73,9 @@ export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
             </p>
           )}
         </div>
-        {canEdit && session && (
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {accessDialog}
+          {canEdit && session ? (
             <Button
               variant="outline"
               size="lg"
@@ -63,9 +84,22 @@ export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
               <Pencil aria-hidden="true" />
               Edit tierlist
             </Button>
-          </div>
-        )}
+          ) : (
+            <RequestEditAccess
+              id={current.id}
+              signedIn={Boolean(session)}
+              requested={collaboration.access?.requestStatus === "pending"}
+              loading={isPending || !collaboration.access}
+              onChanged={collaboration.refresh}
+            />
+          )}
+        </div>
       </div>
+      {collaboration.error && (
+        <p role="alert" className="text-xs text-destructive">
+          {collaboration.error}
+        </p>
+      )}
       <BoardView board={current.board} />
     </div>
   );

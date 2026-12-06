@@ -11,8 +11,14 @@ import { BoardEditor } from "./board-editor";
 import { ImageUpload } from "./image-upload";
 import { DeleteTierlistButton } from "./delete-tierlist-button";
 
-export function TierlistEditor({ tierlist, onClose, onSaved }: {
+export function TierlistEditor({
+  tierlist,
+  onClose,
+  onSaved,
+  canManage,
+}: {
   tierlist: Tierlist;
+  canManage: boolean;
   onClose: () => void;
   onSaved: (tierlist: Tierlist) => void;
 }) {
@@ -23,7 +29,10 @@ export function TierlistEditor({ tierlist, onClose, onSaved }: {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Edit tierlist</h2>
         <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <span role="status" className="break-words text-xs text-muted-foreground">
+          <span
+            role="status"
+            className="break-words text-xs text-muted-foreground"
+          >
             {editor.uploading
               ? "Uploading images…"
               : editor.dirty
@@ -45,6 +54,19 @@ export function TierlistEditor({ tierlist, onClose, onSaved }: {
           </Button>
         </div>
       </div>
+      {editor.remoteChanged && !editor.error && (
+        <Alert>
+          <AlertDescription>
+            Another editor saved changes. Separate edits will be merged when you
+            save.
+          </AlertDescription>
+        </Alert>
+      )}
+      {editor.conflict && (
+        <Button variant="outline" disabled={busy} onClick={editor.loadLatest}>
+          Discard edits and load latest
+        </Button>
+      )}
       {editor.error && (
         <Alert variant="destructive">
           <AlertDescription>{editor.error}</AlertDescription>
@@ -82,7 +104,13 @@ export function TierlistEditor({ tierlist, onClose, onSaved }: {
         />
         <BoardEditor board={editor.board} onChange={editor.updateBoard} />
       </fieldset>
-      <DeleteTierlistButton id={tierlist.id} title={tierlist.title} disabled={busy} />
+      {canManage && (
+        <DeleteTierlistButton
+          id={tierlist.id}
+          title={tierlist.title}
+          disabled={busy}
+        />
+      )}
     </div>
   );
 }

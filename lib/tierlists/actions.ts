@@ -5,7 +5,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { tierlistInputSchema } from "./board";
-import { createTierlist, deleteTierlist, saveTierlist } from "./repository";
+import {
+  createTierlist,
+  deleteTierlist,
+  saveCollaborativeTierlist,
+} from "./repository";
 
 export async function createTierlistAction(title: unknown) {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -22,26 +26,31 @@ export async function createTierlistAction(title: unknown) {
   return { id };
 }
 
-export async function saveTierlistAction(id: unknown, input: unknown) {
+export async function saveTierlistAction(
+  id: unknown,
+  input: unknown,
+  base?: unknown,
+) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return { error: "Sign in to save changes." };
   const parsedId = z.uuid().safeParse(id);
   const parsed = tierlistInputSchema.safeParse(input);
   if (!parsedId.success || !parsed.success)
     return { error: "Check the title, rows, and items before saving." };
-  const version = await saveTierlist(
+  const parsedBase =
+    base === undefined ? undefined : tierlistInputSchema.safeParse(base);
+  if (parsedBase && !parsedBase.success)
+    return { error: "Invalid draft. Reload the tierlist before editing." };
+  const result = await saveCollaborativeTierlist(
     parsedId.data,
     session.user.id,
     parsed.data,
+    parsedBase?.data,
   );
-  if (version === null)
-    return {
-      error:
-        "Unable to save. You must be the author or an admin, and the tierlist must not have changed in another tab. Reload before trying again.",
-    };
+  if ("error" in result) return result;
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/${parsedId.data}`);
-  return { version };
+  return { tierlist: result.tierlist };
 }
 
 export async function deleteTierlistAction(id: unknown) {

@@ -9,7 +9,9 @@ export function useTierlistEditor(tierlist: Tierlist) {
   const [title, setTitle] = useState(tierlist.title);
   const [description, setDescription] = useState(tierlist.description);
   const [board, setBoard] = useState<Board>(tierlist.board);
-  const [version, setVersion] = useState(tierlist.version);
+  const [base, setBase] = useState(tierlist);
+  const [conflict, setConflict] = useState(false);
+  const [conflictLatest, setConflictLatest] = useState<Tierlist>();
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -38,18 +40,30 @@ export function useTierlistEditor(tierlist: Tierlist) {
     setError(undefined);
     setMessage(undefined);
     try {
-      const result = await saveTierlistAction(tierlist.id, {
-        title,
-        description,
-        board,
-        version,
-      });
-      if (result.error) setError(result.error);
-      else if (result.version !== undefined) {
-        setVersion(result.version);
+      const result = await saveTierlistAction(
+        tierlist.id,
+        {
+          title,
+          description,
+          board,
+          version: base.version,
+        },
+        base,
+      );
+      if ("error" in result) {
+        setError(result.error);
+        setConflict("conflict" in result && result.conflict === true);
+        if ("latest" in result && result.latest)
+          setConflictLatest(result.latest);
+      } else {
+        setBase(result.tierlist);
+        setTitle(result.tierlist.title);
+        setDescription(result.tierlist.description);
+        setBoard(result.tierlist.board);
         setDirty(false);
+        setConflict(false);
         setMessage("Saved.");
-        return { ...tierlist, title, description, board, version: result.version };
+        return result.tierlist;
       }
     } catch {
       setError("Unable to save. Your changes are still here; try again.");
@@ -114,6 +128,21 @@ export function useTierlistEditor(tierlist: Tierlist) {
     description,
     board,
     dirty,
+    conflict,
+    remoteChanged: tierlist.version > base.version,
+    loadLatest: () => {
+      const latest =
+        conflictLatest && conflictLatest.version > tierlist.version
+          ? conflictLatest
+          : tierlist;
+      setTitle(latest.title);
+      setDescription(latest.description);
+      setBoard(latest.board);
+      setBase(latest);
+      setDirty(false);
+      setConflict(false);
+      setError(undefined);
+    },
     saving,
     uploading,
     message,

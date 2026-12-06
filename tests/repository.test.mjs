@@ -54,6 +54,137 @@ test(
           [id, `${id}@example.invalid`],
         );
       }
+      const { requestEditAccess, reviewEditAccess, getTierlistAccess } =
+        await import("../lib/tierlists/access.ts");
+      const { canEditTierlist, saveCollaborativeTierlist } =
+        await import("../lib/tierlists/repository.ts");
+      const shared = await createTierlist(author, "Shared test tierlist");
+      const base = await getTierlist(shared);
+      assert.equal(await requestEditAccess(shared, other), true);
+      assert.equal(
+        await requestEditAccess(shared, other),
+        true,
+        "requesting twice is idempotent",
+      );
+      assert.equal(
+        (await getTierlistAccess(shared, other)).requestStatus,
+        "pending",
+      );
+      assert.equal(
+        (await getTierlistAccess(shared, other)).entries.length,
+        0,
+        "requesters cannot list other users",
+      );
+      assert.equal((await getTierlistAccess(shared, author)).entries.length, 1);
+      assert.equal(
+        await canEditTierlist(shared, other),
+        false,
+        "pending requests grant no privileges",
+      );
+      assert.equal(
+        await addTierlistImage(
+          shared,
+          other,
+          crypto.randomUUID(),
+          Buffer.from("test"),
+        ),
+        false,
+      );
+      assert.equal(
+        await reviewEditAccess(shared, other, other, "approved"),
+        false,
+        "users cannot approve themselves",
+      );
+      assert.equal(
+        await reviewEditAccess(shared, author, other, "approved"),
+        true,
+      );
+      assert.equal(await requestEditAccess(shared, other), true);
+      assert.equal(
+        (await getTierlistAccess(shared, other)).requestStatus,
+        "approved",
+        "repeat requests never demote approved editors",
+      );
+      assert.equal(await canEditTierlist(shared, other), true);
+      assert.equal(await canManageTierlist(shared, other), false);
+      assert.equal(
+        await deleteTierlist(shared, other),
+        false,
+        "editors cannot delete tierlists",
+      );
+      const sharedImage = crypto.randomUUID();
+      assert.equal(
+        await addTierlistImage(shared, other, sharedImage, Buffer.from("test")),
+        true,
+      );
+      const ownerChange = await saveCollaborativeTierlist(
+        shared,
+        author,
+        { ...base, title: "Owner title" },
+        base,
+      );
+      assert.ok(ownerChange.tierlist);
+      const editorChange = await saveCollaborativeTierlist(
+        shared,
+        other,
+        { ...base, description: "Editor description" },
+        base,
+      );
+      assert.equal(
+        editorChange.tierlist.title,
+        "Owner title",
+        "simultaneous independent edits are merged",
+      );
+      assert.equal(editorChange.tierlist.description, "Editor description");
+      const conflict = await saveCollaborativeTierlist(
+        shared,
+        other,
+        { ...base, title: "Conflicting title" },
+        base,
+      );
+      assert.equal(conflict.conflict, true);
+      assert.equal((await getTierlist(shared)).title, "Owner title");
+      assert.equal(
+        await reviewEditAccess(shared, author, other, "denied"),
+        true,
+      );
+      assert.equal(await canEditTierlist(shared, other), false);
+      assert.equal(
+        await addTierlistImage(
+          shared,
+          other,
+          crypto.randomUUID(),
+          Buffer.from("test"),
+        ),
+        false,
+      );
+      const revoked = await saveCollaborativeTierlist(
+        shared,
+        other,
+        { ...base, version: 2 },
+        base,
+      );
+      assert.ok(revoked.error, "revoked editors cannot save");
+      assert.equal(
+        await requestEditAccess(shared, other),
+        true,
+        "denied users may request again",
+      );
+      assert.equal(
+        (await getTierlistAccess(shared, other)).requestStatus,
+        "pending",
+      );
+      assert.equal(await deleteTierlist(shared, author), true);
+      assert.equal(
+        (
+          await client.query(
+            "select 1 from tierlist_edit_access where tierlist_id = $1",
+            [shared],
+          )
+        ).rowCount,
+        0,
+        "access records cascade on deletion",
+      );
       const first = await createTierlist(author, "First test tierlist");
       const second = await createTierlist(other, "Second test tierlist");
       const initial = await getTierlist(first);

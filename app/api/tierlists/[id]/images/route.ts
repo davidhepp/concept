@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import {
-  addTierlistImage,
-  canManageTierlist,
-} from "@/lib/tierlists/repository";
+import { addTierlistImage, canEditTierlist } from "@/lib/tierlists/repository";
 import { MAX_IMAGE_BYTES, normalizeImage } from "@/lib/tierlists/images";
 
 const MAX_FILE = MAX_IMAGE_BYTES;
@@ -28,10 +25,10 @@ export async function POST(
   const { id } = await params;
   if (!z.uuid().safeParse(id).success)
     return NextResponse.json({ error: "Not found." }, { status: 404 });
-  const allowed = await canManageTierlist(id, session.user.id);
+  const allowed = await canEditTierlist(id, session.user.id);
   if (!allowed)
     return NextResponse.json(
-      { error: "Only the author or an admin can upload images." },
+      { error: "You need edit access to upload images." },
       { status: 403 },
     );
 

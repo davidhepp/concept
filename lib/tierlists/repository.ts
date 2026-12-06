@@ -16,6 +16,11 @@ const managementCondition = `(author_id = $2 or exists (
     and 'admin' = any(string_to_array(coalesce(actor.role, ''), ','))
 ))`;
 
+const editingCondition = `(${managementCondition} or exists (
+  select 1 from tierlist_edit_access access
+  where access.tierlist_id = tierlist.id and access.user_id = $2 and access.status = 'approved'
+))`;
+
 const columns = `t.id, t.author_id as "authorId", u.name as "authorName", t.title,
   t.description, t.board, t.version, t.updated_at::text as "updatedAt"`;
 
@@ -53,7 +58,7 @@ export async function saveTierlist(
   const { rows } = await db.query<{ version: number }>(
     `
     update tierlist set title = $3, description = $4, board = $5, version = version + 1, updated_at = clock_timestamp()
-    where id = $1 and ${managementCondition} and version = $6
+    where id = $1 and ${editingCondition} and version = $6
       and not exists (
         select 1 from unnest($7::uuid[]) as requested(id)
         where not exists (select 1 from tierlist_image i where i.id = requested.id and i.tierlist_id = $1)
@@ -101,8 +106,81 @@ export async function addTierlistImage(
 ): Promise<boolean> {
   const result = await db.query(
     `insert into tierlist_image (id, tierlist_id, data)
-    select $3, id, $4 from tierlist where id = $1 and ${managementCondition} returning id`,
+    select $3, id, $4 from tierlist where id = $1 and ${editingCondition} returning id`,
     [id, userId, imageId, data],
   );
   return result.rowCount === 1;
+}
+
+export async function canEditTierlist(
+  id: string,
+  userId: string,
+): Promise<boolean> {
+  const result = await db.query(
+    `select id from tierlist where id = $1 and ${editingCondition}`,
+    [id, userId],
+  );
+  return result.rowCount === 1;
+}
+
+export async function saveCollaborativeTierlist(
+  id: string,
+  userId: string,
+  input: TierlistInput,
+  base?: TierlistInput,
+): Promise<
+  | { tierlist: Tierlist }
+  | { error: string; conflict?: boolean; latest?: Tierlist }
+> {
+  const { mergeTierlist } = await import("./merge");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (!(await canEditTierlist(id, userId)))
+      return { error: "You no longer have edit access to this tierlist." };
+    const latest = await getTierlist(id);
+    if (!latest) return { error: "Tierlist no longer exists." };
+    let next = {
+      title: input.title,
+      description: input.description,
+      board: input.board,
+    };
+    if (latest.version !== input.version) {
+      const merged =
+        base && base.version === input.version
+          ? mergeTierlist(base, input, latest)
+          : null;
+      if (!merged)
+        return {
+          error:
+            "Another editor changed the same content. Your draft is kept. Discard your edits and load the latest version to continue.",
+          conflict: true,
+          latest,
+        };
+      next = merged;
+    }
+    if (
+      (await saveTierlist(id, userId, { ...next, version: latest.version })) !==
+      null
+    ) {
+      const saved = await getTierlist(id);
+      if (saved) return { tierlist: saved };
+    }
+  }
+  return {
+    error:
+      "Unable to save. The tierlist changed again or contains unavailable images. Your draft is kept; try again.",
+  };
+}
+
+export async function getTierlistPermissions(id: string, userId: string) {
+  const { rows } = await db.query<{
+    canManage: boolean;
+    canEdit: boolean;
+    requestStatus: "pending" | "approved" | "denied" | null;
+  }>(
+    `select ${managementCondition} as "canManage", ${editingCondition} as "canEdit",
+    (select status from tierlist_edit_access where tierlist_id = tierlist.id and user_id = $2) as "requestStatus"
+    from tierlist where id = $1`,
+    [id, userId],
+  );
+  return rows[0] ?? { canManage: false, canEdit: false, requestStatus: null };
 }

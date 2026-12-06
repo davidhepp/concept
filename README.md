@@ -46,3 +46,9 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 Apply application database migrations with `npm run db:migrate` after setting `DATABASE_URL`. This assumes the existing Better Auth tables have already been migrated. Migration tracking makes this command safe to rerun.
 
 Run `npm test` for board and image checks, and `npm run test:db` for database ownership, concurrency, and ordering checks. Database tests roll back all fixture records. Node.js 22.18+ is required for the native TypeScript test runner.
+
+### Shared editing
+
+Signed-in users can request edit access from a tierlist's view page. The owner or an admin can approve or decline requests and remove existing editors through **Edit access**. Approved editors can edit the board and upload images; deleting the tierlist and managing access remain owner/admin actions.
+
+Saved boards and permissions refresh every five seconds while the page is visible. Editors keep their local draft when another person saves. Independent changes merge on save; conflicting changes are rejected without overwriting the draft. **Discard edits and load latest** replaces the draft with the latest saved version. This is shared editing with synchronized saves, not live broadcasting of unsaved drag movements.
