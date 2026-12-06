@@ -3,8 +3,8 @@ import { Brand } from "@/components/brand/brand";
 import { LoginCard } from "@/components/auth/login-card";
 
 export const metadata: Metadata = {
-  title: "Log in | Tierlistmaker",
-  description: "Sign in to Tierlistmaker with Discord.",
+  title: "Sign in",
+  description: "Sign in with Discord to create and manage tierlists.",
 };
 
 export default function LoginPage() {

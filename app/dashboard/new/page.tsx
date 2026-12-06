@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { CreateTierlistForm } from "@/components/tierlists/create-tierlist-form";
 import { Skeleton } from "@/components/ui/skeleton";
+
+export const metadata: Metadata = {
+  title: "Create tierlist",
+  description: "Create a tierlist with custom tiers and images.",
+};
 
 async function NewTierlist() {
   const session = await auth.api.getSession({ headers: await headers() });

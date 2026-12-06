@@ -4,8 +4,8 @@ import { Sidebar } from "@/components/dashboard/sidebar";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 
 export const metadata: Metadata = {
-  title: "Tierlists | Tierlistmaker",
-  description: "Tierlists on Tierlistmaker.",
+  title: "Tierlists",
+  description: "Browse recently updated tierlists.",
 };
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {

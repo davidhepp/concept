@@ -1,4 +1,5 @@
-import { Suspense } from "react";
+import type { Metadata } from "next";
+import { cache, Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
@@ -7,6 +8,25 @@ import { getTierlist } from "@/lib/tierlists/repository";
 import { TierlistWorkspace } from "@/components/tierlists/tierlist-workspace";
 import { Skeleton } from "@/components/ui/skeleton";
 
+const loadTierlist = cache(async (id: string) => {
+  if (!z.uuid().safeParse(id).success) notFound();
+  const tierlist = await getTierlist(id);
+  if (!tierlist) notFound();
+  return tierlist;
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const tierlist = await loadTierlist((await params).id);
+  return {
+    title: tierlist.title,
+    description: tierlist.description.slice(0, 160) || `View ${tierlist.title}, created by ${tierlist.authorName}.`,
+  };
+}
+
 async function TierlistContent({
   params,
 }: {
@@ -14,9 +34,7 @@ async function TierlistContent({
 }) {
   await connection();
   const { id } = await params;
-  if (!z.uuid().safeParse(id).success) notFound();
-  const tierlist = await getTierlist(id);
-  if (!tierlist) notFound();
+  const tierlist = await loadTierlist(id);
   return <TierlistWorkspace tierlist={tierlist} />;
 }
 

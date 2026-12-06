@@ -6,8 +6,11 @@ import { cn } from "@/lib/utils";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Tierlistmaker",
-  description: "Create and explore tierlists.",
+  title: {
+    default: "Tierlistmaker",
+    template: "%s | Tierlistmaker",
+  },
+  description: "Create image-based tierlists and share your rankings.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
