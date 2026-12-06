@@ -65,3 +65,11 @@ export async function saveTierlist(
   );
   return rows[0]?.version ?? null;
 }
+
+export async function deleteTierlist(id: string, authorId: string): Promise<boolean> {
+  const result = await db.query(
+    `delete from tierlist where id = $1 and author_id = $2 returning id`,
+    [id, authorId],
+  );
+  return result.rowCount === 1;
+}

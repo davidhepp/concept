@@ -37,7 +37,7 @@ test(
     globalThis.tierlistPool = client;
     try {
       await client.query("begin");
-      const { createTierlist, saveTierlist, getTierlist, listTierlists } =
+      const { createTierlist, saveTierlist, getTierlist, listTierlists, deleteTierlist } =
         await import("../lib/tierlists/repository.ts");
       const author = crypto.randomUUID();
       const other = crypto.randomUUID();
@@ -107,6 +107,13 @@ test(
         [first, second],
       );
       assert.equal(await getTierlist(crypto.randomUUID()), null);
+      assert.equal(await deleteTierlist(first, other), false, "non-authors cannot delete");
+      assert.ok(await getTierlist(first));
+      assert.equal(await deleteTierlist(first, author), true);
+      assert.equal(await getTierlist(first), null);
+      assert.equal((await client.query("select id from tierlist_image where tierlist_id = $1", [first])).rowCount, 0, "deleting a tierlist removes its images");
+      assert.ok(await getTierlist(second), "other tierlists are preserved");
+      assert.equal(await deleteTierlist(first, author), false, "repeated deletion is safe");
     } finally {
       await client.query("rollback"); // All test users, lists, and images are discarded.
       client.release();

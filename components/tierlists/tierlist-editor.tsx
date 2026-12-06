@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BoardEditor } from "./board-editor";
 import { ImageUpload } from "./image-upload";
+import { DeleteTierlistButton } from "./delete-tierlist-button";
 
 export function TierlistEditor({ tierlist, onClose, onSaved }: {
   tierlist: Tierlist;
@@ -44,9 +45,6 @@ export function TierlistEditor({ tierlist, onClose, onSaved }: {
           </Button>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Public tierlist · Only you can edit
-      </p>
       {editor.error && (
         <Alert variant="destructive">
           <AlertDescription>{editor.error}</AlertDescription>
@@ -84,6 +82,7 @@ export function TierlistEditor({ tierlist, onClose, onSaved }: {
         />
         <BoardEditor board={editor.board} onChange={editor.updateBoard} />
       </fieldset>
+      <DeleteTierlistButton id={tierlist.id} title={tierlist.title} disabled={busy} />
     </div>
   );
 }

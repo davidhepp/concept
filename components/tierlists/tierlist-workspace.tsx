@@ -7,6 +7,7 @@ import type { Tierlist } from "@/lib/tierlists/repository";
 import { Button } from "@/components/ui/button";
 import { BoardView } from "./board-view";
 import { TierlistEditor } from "./tierlist-editor";
+import { DeleteTierlistButton } from "./delete-tierlist-button";
 
 export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
   const { data: session } = authClient.useSession();
@@ -37,9 +38,12 @@ export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
           )}
         </div>
         {isAuthor && (
+          <div className="flex flex-wrap items-center gap-2">
+          <DeleteTierlistButton id={current.id} title={current.title} />
           <Button variant="outline" size="lg" onClick={() => setEditingAs(`${current.id}:${session.user.id}`)}>
             <Pencil aria-hidden="true" />Edit tierlist
           </Button>
+          </div>
         )}
       </div>
       <BoardView board={current.board} />

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { tierlistInputSchema } from "./board";
-import { createTierlist, saveTierlist } from "./repository";
+import { createTierlist, deleteTierlist, saveTierlist } from "./repository";
 
 export async function createTierlistAction(title: unknown) {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -42,4 +42,16 @@ export async function saveTierlistAction(id: unknown, input: unknown) {
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/${parsedId.data}`);
   return { version };
+}
+
+export async function deleteTierlistAction(id: unknown) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return { error: "Sign in to delete a tierlist." };
+  const parsedId = z.uuid().safeParse(id);
+  if (!parsedId.success) return { error: "Tierlist not found." };
+  const deleted = await deleteTierlist(parsedId.data, session.user.id);
+  if (!deleted) return { error: "Only the author can delete this tierlist." };
+  revalidatePath("/dashboard");
+  revalidatePath(`/dashboard/${parsedId.data}`);
+  return { success: true };
 }
