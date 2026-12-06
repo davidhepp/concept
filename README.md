@@ -39,8 +39,8 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 - `/dashboard` lists public tierlists, most recently updated first.
 - Signed-in Discord users can create tierlists at `/dashboard/new`.
-- The author can upload images, drag them between tiers, reorder them, and edit tier labels, colors, and order. Select an image to rename it, remove it, or move it using the tier menu.
-- Click **Save changes** to publish edits. Everyone else has view access only; save and upload endpoints enforce author ownership.
+- The author or an admin can upload images, drag them between tiers, reorder them, and edit tier labels, colors, and order. Select an image to rename it, remove it, or move it using the tier menu.
+- Click **Save changes** to publish edits. Other users have view access only. Save, upload, and delete endpoints allow the author or an admin; deletion is available inside edit mode.
 - Up to 100 images and 15 tiers per tierlist. PNG, JPEG, and WebP uploads are limited to 5 MB each and converted to WebP thumbnails stored in PostgreSQL.
 
 Apply application database migrations with `npm run db:migrate` after setting `DATABASE_URL`. This assumes the existing Better Auth tables have already been migrated. Migration tracking makes this command safe to rerun.

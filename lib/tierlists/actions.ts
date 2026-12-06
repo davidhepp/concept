@@ -37,7 +37,7 @@ export async function saveTierlistAction(id: unknown, input: unknown) {
   if (version === null)
     return {
       error:
-        "Unable to save. You must be the author, and the tierlist must not have changed in another tab. Reload before trying again.",
+        "Unable to save. You must be the author or an admin, and the tierlist must not have changed in another tab. Reload before trying again.",
     };
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/${parsedId.data}`);
@@ -50,7 +50,8 @@ export async function deleteTierlistAction(id: unknown) {
   const parsedId = z.uuid().safeParse(id);
   if (!parsedId.success) return { error: "Tierlist not found." };
   const deleted = await deleteTierlist(parsedId.data, session.user.id);
-  if (!deleted) return { error: "Only the author can delete this tierlist." };
+  if (!deleted)
+    return { error: "Only the author or an admin can delete this tierlist." };
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/${parsedId.data}`);
   return { success: true };

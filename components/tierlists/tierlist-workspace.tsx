@@ -7,27 +7,43 @@ import type { Tierlist } from "@/lib/tierlists/repository";
 import { Button } from "@/components/ui/button";
 import { BoardView } from "./board-view";
 import { TierlistEditor } from "./tierlist-editor";
-import { DeleteTierlistButton } from "./delete-tierlist-button";
 
 export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
   const { data: session } = authClient.useSession();
   const [editingAs, setEditingAs] = useState<string | null>(null);
   const [savedTierlist, setSavedTierlist] = useState<Tierlist | null>(null);
-  const current = savedTierlist?.id === tierlist.id && savedTierlist.version >= tierlist.version
-    ? savedTierlist : tierlist;
-  const isAuthor = session?.user.id === current.authorId;
+  const current =
+    savedTierlist?.id === tierlist.id &&
+    savedTierlist.version >= tierlist.version
+      ? savedTierlist
+      : tierlist;
+  const canEdit = Boolean(
+    session &&
+    (session.user.id === current.authorId ||
+      session.user.role?.split(",").includes("admin")),
+  );
 
-  if (isAuthor && editingAs === `${current.id}:${session.user.id}`) {
-    return <TierlistEditor key={current.id} tierlist={current}
-      onClose={() => setEditingAs(null)}
-      onSaved={(saved) => { setSavedTierlist(saved); setEditingAs(null); }} />;
+  if (canEdit && session && editingAs === `${current.id}:${session.user.id}`) {
+    return (
+      <TierlistEditor
+        key={current.id}
+        tierlist={current}
+        onClose={() => setEditingAs(null)}
+        onSaved={(saved) => {
+          setSavedTierlist(saved);
+          setEditingAs(null);
+        }}
+      />
+    );
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <h2 className="break-words text-2xl font-semibold">{current.title}</h2>
+          <h2 className="break-words text-2xl font-semibold">
+            {current.title}
+          </h2>
           <p className="mt-2 text-xs text-muted-foreground">
             By {current.authorName}
           </p>
@@ -37,12 +53,16 @@ export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
             </p>
           )}
         </div>
-        {isAuthor && (
+        {canEdit && session && (
           <div className="flex flex-wrap items-center gap-2">
-          <DeleteTierlistButton id={current.id} title={current.title} />
-          <Button variant="outline" size="lg" onClick={() => setEditingAs(`${current.id}:${session.user.id}`)}>
-            <Pencil aria-hidden="true" />Edit tierlist
-          </Button>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => setEditingAs(`${current.id}:${session.user.id}`)}
+            >
+              <Pencil aria-hidden="true" />
+              Edit tierlist
+            </Button>
           </div>
         )}
       </div>

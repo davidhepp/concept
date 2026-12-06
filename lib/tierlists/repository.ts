@@ -11,6 +11,11 @@ export type Tierlist = {
   version: number;
   updatedAt: string;
 };
+const managementCondition = `(author_id = $2 or exists (
+  select 1 from "user" actor where actor.id = $2
+    and 'admin' = any(string_to_array(coalesce(actor.role, ''), ','))
+))`;
+
 const columns = `t.id, t.author_id as "authorId", u.name as "authorName", t.title,
   t.description, t.board, t.version, t.updated_at::text as "updatedAt"`;
 
@@ -40,22 +45,22 @@ export async function createTierlist(
 }
 export async function saveTierlist(
   id: string,
-  authorId: string,
+  userId: string,
   input: TierlistInput,
 ): Promise<number | null> {
-  // Ownership and version are checked atomically, including for direct action calls.
+  // Author/admin permissions and version are checked atomically.
   const imageIds = [...new Set(input.board.items.map((item) => item.imageId))];
   const { rows } = await db.query<{ version: number }>(
     `
     update tierlist set title = $3, description = $4, board = $5, version = version + 1, updated_at = clock_timestamp()
-    where id = $1 and author_id = $2 and version = $6
+    where id = $1 and ${managementCondition} and version = $6
       and not exists (
         select 1 from unnest($7::uuid[]) as requested(id)
         where not exists (select 1 from tierlist_image i where i.id = requested.id and i.tierlist_id = $1)
       ) returning version`,
     [
       id,
-      authorId,
+      userId,
       input.title,
       input.description,
       JSON.stringify(input.board),
@@ -66,10 +71,38 @@ export async function saveTierlist(
   return rows[0]?.version ?? null;
 }
 
-export async function deleteTierlist(id: string, authorId: string): Promise<boolean> {
+export async function deleteTierlist(
+  id: string,
+  userId: string,
+): Promise<boolean> {
   const result = await db.query(
-    `delete from tierlist where id = $1 and author_id = $2 returning id`,
-    [id, authorId],
+    `delete from tierlist where id = $1 and ${managementCondition} returning id`,
+    [id, userId],
+  );
+  return result.rowCount === 1;
+}
+
+export async function canManageTierlist(
+  id: string,
+  userId: string,
+): Promise<boolean> {
+  const result = await db.query(
+    `select id from tierlist where id = $1 and ${managementCondition}`,
+    [id, userId],
+  );
+  return result.rowCount === 1;
+}
+
+export async function addTierlistImage(
+  id: string,
+  userId: string,
+  imageId: string,
+  data: Buffer,
+): Promise<boolean> {
+  const result = await db.query(
+    `insert into tierlist_image (id, tierlist_id, data)
+    select $3, id, $4 from tierlist where id = $1 and ${managementCondition} returning id`,
+    [id, userId, imageId, data],
   );
   return result.rowCount === 1;
 }

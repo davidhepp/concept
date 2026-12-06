@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { db } from "@/lib/db";
+import {
+  addTierlistImage,
+  canManageTierlist,
+} from "@/lib/tierlists/repository";
 import { MAX_IMAGE_BYTES, normalizeImage } from "@/lib/tierlists/images";
 
 const MAX_FILE = MAX_IMAGE_BYTES;
@@ -25,13 +28,10 @@ export async function POST(
   const { id } = await params;
   if (!z.uuid().safeParse(id).success)
     return NextResponse.json({ error: "Not found." }, { status: 404 });
-  const owner = await db.query(
-    `select id from tierlist where id = $1 and author_id = $2`,
-    [id, session.user.id],
-  );
-  if (!owner.rowCount)
+  const allowed = await canManageTierlist(id, session.user.id);
+  if (!allowed)
     return NextResponse.json(
-      { error: "Only the author can upload images." },
+      { error: "Only the author or an admin can upload images." },
       { status: 403 },
     );
 
@@ -76,16 +76,12 @@ export async function POST(
     );
   }
   const imageId = crypto.randomUUID();
-  // Recheck ownership at the write, in case the tierlist was removed mid-upload.
-  const result = await db.query(
-    `insert into tierlist_image (id, tierlist_id, data)
-    select $1, id, $3 from tierlist where id = $2 and author_id = $4 returning id`,
-    [imageId, id, data, session.user.id],
-  );
-  if (!result.rowCount)
+  // Recheck current permissions atomically when storing the image.
+  const added = await addTierlistImage(id, session.user.id, imageId, data);
+  if (!added)
     return NextResponse.json(
-      { error: "Tierlist no longer exists." },
-      { status: 404 },
+      { error: "Tierlist no longer exists or you no longer have permission." },
+      { status: 403 },
     );
   return NextResponse.json({ imageId });
 }
