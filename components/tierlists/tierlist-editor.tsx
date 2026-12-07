@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { Tierlist } from "@/lib/tierlists/repository";
 import { useTierlistEditor } from "@/hooks/use-tierlist-editor";
 import { Button } from "@/components/ui/button";
@@ -16,9 +17,11 @@ export function TierlistEditor({
   onClose,
   onSaved,
   canManage,
+  managementActions,
 }: {
   tierlist: Tierlist;
   canManage: boolean;
+  managementActions?: ReactNode;
   onClose: () => void;
   onSaved: (tierlist: Tierlist) => void;
 }) {
@@ -102,15 +105,12 @@ export function TierlistEditor({
           disabled={busy || editor.board.items.length >= 100}
           uploading={editor.uploading}
         />
-        <BoardEditor board={editor.board} onChange={editor.updateBoard} />
-      </fieldset>
-      {canManage && (
-        <DeleteTierlistButton
-          id={tierlist.id}
-          title={tierlist.title}
-          disabled={busy}
+        <BoardEditor
+          board={editor.board}
+          onChange={editor.updateBoard}
+          actions={canManage ? <>{managementActions}<DeleteTierlistButton id={tierlist.id} title={tierlist.title} disabled={busy} /></> : null}
         />
-      )}
+      </fieldset>
     </div>
   );
 }

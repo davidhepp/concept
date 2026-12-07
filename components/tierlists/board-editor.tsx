@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -40,9 +40,11 @@ const collisionDetection: CollisionDetection = (args) => {
 export function BoardEditor({
   board,
   onChange,
+  actions,
 }: {
   board: Board;
   onChange: (update: (board: Board) => Board) => void;
+  actions?: ReactNode;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -153,21 +155,25 @@ export function BoardEditor({
           ) : null}
         </DragOverlay>
       </DndContext>
-      <Button
-        variant="outline"
-        disabled={board.rows.length >= MAX_ROWS}
-        onClick={() => {
-          const row = {
-            id: crypto.randomUUID(),
-            label: "New tier",
-            color: "#c4b5fd",
-          };
-          onChange((current) => ({ ...current, rows: [...current.rows, row] }));
-        }}
-      >
-        <Plus />
-        Add tier
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          size="lg"
+          disabled={board.rows.length >= MAX_ROWS}
+          onClick={() => {
+            const row = {
+              id: crypto.randomUUID(),
+              label: "New tier",
+              color: "#c4b5fd",
+            };
+            onChange((current) => ({ ...current, rows: [...current.rows, row] }));
+          }}
+        >
+          <Plus />
+          Add tier
+        </Button>
+        {actions}
+      </div>
       {selected && (
         <ItemControls
           item={selected}

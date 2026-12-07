@@ -48,6 +48,7 @@ export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
           key={current.id}
           tierlist={current}
           canManage={canManage}
+          managementActions={accessDialog}
           onClose={() => setEditingAs(null)}
           onSaved={(saved) => {
             setSavedTierlist(saved);
@@ -55,7 +56,6 @@ export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
             void collaboration.refresh();
           }}
         />
-        {accessDialog}
       </div>
     );
   }

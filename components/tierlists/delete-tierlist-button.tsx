@@ -62,7 +62,7 @@ export function DeleteTierlistButton({
       }}
     >
       <AlertDialogTrigger
-        render={<Button variant="destructive" disabled={disabled} />}
+        render={<Button variant="destructive" size="lg" disabled={disabled} />}
       >
         <Trash2 aria-hidden="true" />
         Delete tierlist
