@@ -4,7 +4,7 @@ A collection of tools for a Discord community. Sign in with Discord to create co
 
 ## Routes
 
-- `/dashboard` — tool overview and default landing page.
+- `/dashboard` — community voice activity and member ranking (sign-in required to view statistics).
 - `/tierlists` — public tierlists, most recently updated first.
 - `/tierlists/new` — create a tierlist (sign-in required).
 - `/tierlists/[id]` — view a tierlist or enter edit mode when authorized.
@@ -15,7 +15,7 @@ Previous `/dashboard/new` and `/dashboard/[id]` links redirect to their `/tierli
 ## Adding another tool
 
 1. Add its pages under `app/(workspace)/<tool>/`. The route group provides the shared sidebar, header, and account controls without adding a URL segment.
-2. Register the tool's title, description, route, and Lucide icon in `lib/tools.ts`. The sidebar, active section header, and overview cards use this registry.
+2. Register the tool's title, description, route, and Lucide icon in `lib/tools.ts`. The sidebar and active section header use this registry.
 3. Keep feature components in `components/<tool>/` and server/data logic in `lib/<tool>/`. Reserve `components/shell/` for the shared layout and `components/ui/` for shadcn primitives.
 4. Add page metadata. Titles inherit the `%s | Concept` template.
 
@@ -58,4 +58,12 @@ The canonical logo is `public/brand/concept-logo.svg`. A 1024×1024 PNG for the 
 
 `/privacy` and `/terms` are public, require no sign-in, and are linked from the login screen. Add their full deployed HTTPS URLs to the Discord application's Privacy Policy and Terms of Service fields. Operator/contact details are centralized in `lib/site.ts`.
 
-The policies describe Discord OAuth (`identify` and `email`), public tierlists/images, collaboration, user administration, Vercel hosting, Neon storage, and data requests. No bot is connected yet; the policies must be updated before new bot permissions or data processing are introduced. Keep the notices aligned with the actual deployment and review legal requirements when changing the service.
+The policies describe Discord OAuth (`identify` and `email`), voice connection statistics, public tierlists/images, collaboration, user administration, Vercel hosting, Neon storage, and data requests. Keep the notices aligned with the actual deployment when changing the service.
+
+## Voice activity
+
+The overview replaces the old tool cards with a shadcn bar chart, a top-20 ranking, and community/personal statistics for the last 30 days. Tracked Discord IDs are joined to Better Auth's Discord accounts, using account names/avatars when linked and highlighting the signed-in user. The personal ranking remains available outside the top 20. Unregistered server members can be tracked but are not given empty website accounts.
+
+The separate Docker bot runs on the existing SSH host, with no Render costs or inbound ports. See [bot/README.md](bot/README.md) for deployment, restart behavior, retention, and secret setup. The bot uses a restricted database login and only guild/voice-state intents. Apply migrations before deploying the website. `DISCORD_GUILD_ID` defaults to the associated server (`605325191991656470`) on the website; the bot receives it from its server environment.
+
+Verify session transitions and account matching using `node --env-file-if-exists=.env --test tests/voice.integration.test.mjs`. The test uses temporary tables and changes no real users or sessions.

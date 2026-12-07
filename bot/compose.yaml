@@ -1,0 +1,20 @@
+services:
+  voice-bot:
+    build: .
+    image: concept-voice-bot:local
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+      - runtime.env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options:
+        max-size: 5m
+        max-file: "2"

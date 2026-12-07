@@ -13,7 +13,7 @@ export type ToolDefinition = {
   icon: LucideIcon;
 };
 
-// Register tools here so the sidebar and overview stay in sync.
+// Register tools here to keep sidebar navigation in one place.
 export const tools: ToolDefinition[] = [
   {
     id: "tierlists",

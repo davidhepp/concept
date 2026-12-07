@@ -106,18 +106,25 @@ export default function TermsPage() {
       </PolicySection>
       <PolicySection title="5. Bot integrations">
         <p>
-          The current service uses Discord sign-in only; a Discord bot is
-          planned but is not connected to this version. These terms do not grant
-          Concept permission to install a bot or access a server.
+          Concept provides Discord sign-in and a community voice-activity bot.
+          The bot tracks time connected to voice and stage channels, including
+          muted, deafened, and AFK time, and supplies a ranking to signed-in
+          website users. It does not record audio or measure speaking time.
+          Tracking starts when the bot connects; historical and uninterrupted
+          tracking are not guaranteed.
         </p>
         <p>
-          If bot features are introduced, an authorized person must approve
-          installation and the requested permissions. Feature-specific
-          information will explain what data and commands are involved. Users
+          An authorized person must approve bot installation and the requested
+          permissions and inform their community about voice tracking and the
+          Privacy Policy. Users
           and server administrators remain responsible for granting only
           permissions they are entitled to grant and can remove a bot or revoke
-          authorization through Discord. We will update these terms and the
-          Privacy Policy where needed before introducing additional processing.
+          authorization through Discord. Signing out or revoking website OAuth
+          does not stop server-side observations; contact the operator for
+          activity-data deletion or an objection to processing. Do not use
+          rankings as a measure of attention or for decisions about employment,
+          benefits, or other unrelated eligibility. We will update these terms
+          and the Privacy Policy before introducing additional processing.
         </p>
       </PolicySection>
       <PolicySection title="6. Moderation and account restrictions">

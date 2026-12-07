@@ -69,6 +69,15 @@ export default function PrivacyPage() {
             you provide when contacting the operator.
           </li>
           <li>
+            <strong className="text-foreground">Discord voice activity:</strong>{" "}
+            for members using voice or stage channels in the connected community
+            server, Discord user and server IDs, display names, avatars, channel
+            IDs and names, connection and departure times, and confirmed time
+            connected. Bot accounts are excluded. This includes members who have
+            not created a website account. We do not record audio or infer who is
+            speaking, and do not read message content or direct messages.
+          </li>
+          <li>
             <strong className="text-foreground">Technical requests:</strong>{" "}
             hosting and security providers may process request URLs, IP
             addresses, device information, timestamps, and error or security
@@ -93,6 +102,15 @@ export default function PrivacyPage() {
           processing.
         </p>
         <p>
+          Voice connection information is used to provide the community activity
+          overview and member ranking, based on the operator&apos;s legitimate
+          interest in providing community participation statistics under Article
+          6(1)(f), balanced against members&apos; privacy rights. You can contact
+          us to object to this processing or request deletion. Voice time shows
+          connection duration, including time muted, deafened, or in an AFK
+          channel; it is not a measure of speaking or attention.
+        </p>
+        <p>
           We do not sell personal data or use Discord API data for advertising,
           profiling unrelated to Concept, or training AI models.
         </p>
@@ -113,23 +131,31 @@ export default function PrivacyPage() {
           protecting the service.
         </p>
         <p>
+          Voice rankings, display names, avatars, and aggregate durations are
+          visible to signed-in Concept users. Discord IDs match tracked members
+          to their website accounts; matching does not depend on names. Individual
+          session timestamps and channel names are not displayed in the overview.
+        </p>
+        <p>
           Public content can be copied by visitors or retained by external
           caches. Removing it from Concept cannot remove copies independently
           held by others.
         </p>
       </PolicySection>
-      <PolicySection title="5. Discord and the planned bot">
+      <PolicySection title="5. Discord sign-in and voice tracking">
         <p>
-          Concept currently uses Discord only for OAuth sign-in. No Discord bot
-          is connected to this version, and Concept does not use bot permissions
-          to read messages, direct messages, server member lists, presence, or
-          channels.
+          Concept uses Discord OAuth for website sign-in and a separate bot to
+          observe voice-channel connections in the associated community server.
+          The bot requests guild and voice-state events. It does not request
+          privileged presence, member-list, or message-content intents. Voice
+          tracking begins when the bot connects; it cannot retrieve earlier
+          activity and may miss time during outages.
         </p>
         <p>
-          A Discord bot is planned. Before introducing bot features that process
-          additional data, we will update this policy and explain the
-          permissions, purposes, and relevant deletion controls. Signing in to
-          the website does not itself install a bot or grant server permissions.
+          An authorized server administrator installs the bot and controls its
+          access to channels. Signing in does not install the bot, grant server
+          permissions, or enable audio recording. Server administrators can
+          stop collection by removing the bot or its access to voice channels.
         </p>
         <p>
           You can revoke Concept&apos;s OAuth authorization in Discord&apos;s
@@ -167,7 +193,9 @@ export default function PrivacyPage() {
           >
             Neon
           </a>
-          . Discord supplies authentication and profile information.
+          . Discord supplies authentication, profile, and voice-state information.
+          The voice tracker runs on a separate server controlled by the operator
+          and sends its activity records to the same Neon database.
         </p>
         <p>
           These providers process information needed to deliver their services.
@@ -214,6 +242,16 @@ export default function PrivacyPage() {
           images. Contributions to someone else&apos;s shared board may remain
           part of that board; include links in your request if specific content
           or personal information also needs removal.
+        </p>
+        <p>
+          Closed voice sessions are retained for up to 90 days and deleted by
+          the running tracker, together with profiles that no longer have
+          sessions. The overview covers the last 30 days. If the tracker is
+          stopped, scheduled deletion resumes when it starts again. Voice
+          records are separate from website accounts: deleting an account or
+          revoking OAuth alone does not delete these records or stop observation
+          in the server. Contact us with your Discord user ID to request removal
+          or object to future collection.
         </p>
         <p>
           Contact{" "}
