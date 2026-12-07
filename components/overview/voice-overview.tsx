@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Clock3, Headphones, Users } from "lucide-react";
+import { Clock3, Headphones } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,13 +19,12 @@ export function VoiceOverview({ overview }: { overview: Overview }) {
   }, [router]);
   const metrics = [
     { label: "Time in voice", value: formatVoiceTime(overview.totalSeconds), icon: Clock3 },
-    { label: "Active members", value: overview.participants, icon: Users },
     { label: "In voice now", value: overview.online, icon: Headphones },
     { label: overview.you ? `Your voice time · #${overview.you.rank}` : "Your voice time", value: formatVoiceTime(overview.you?.seconds ?? 0), icon: Clock3 },
   ];
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         {metrics.map((metric) => (
           <Card key={metric.label}>
             <CardHeader className="flex items-center justify-between"><CardDescription>{metric.label}</CardDescription><metric.icon className="size-4 text-muted-foreground" aria-hidden="true" /></CardHeader>
