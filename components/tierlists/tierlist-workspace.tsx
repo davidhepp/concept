@@ -76,7 +76,6 @@ export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {accessDialog}
           {canEdit && session ? (
             <Button
               variant="outline"
