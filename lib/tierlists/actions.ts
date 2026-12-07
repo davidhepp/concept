@@ -22,7 +22,7 @@ export async function createTierlistAction(title: unknown) {
     .safeParse(title);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const id = await createTierlist(session.user.id, parsed.data);
-  revalidatePath("/dashboard");
+  revalidatePath("/tierlists");
   return { id };
 }
 
@@ -48,8 +48,8 @@ export async function saveTierlistAction(
     parsedBase?.data,
   );
   if ("error" in result) return result;
-  revalidatePath("/dashboard");
-  revalidatePath(`/dashboard/${parsedId.data}`);
+  revalidatePath("/tierlists");
+  revalidatePath(`/tierlists/${parsedId.data}`);
   return { tierlist: result.tierlist };
 }
 
@@ -61,7 +61,7 @@ export async function deleteTierlistAction(id: unknown) {
   const deleted = await deleteTierlist(parsedId.data, session.user.id);
   if (!deleted)
     return { error: "Only the author or an admin can delete this tierlist." };
-  revalidatePath("/dashboard");
-  revalidatePath(`/dashboard/${parsedId.data}`);
+  revalidatePath("/tierlists");
+  revalidatePath(`/tierlists/${parsedId.data}`);
   return { success: true };
 }

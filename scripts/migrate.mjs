@@ -1,11 +1,12 @@
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
+import { databaseUrl } from "../lib/database-url.ts";
 
 if (!process.env.DATABASE_URL)
   throw new Error("Set DATABASE_URL before applying migrations.");
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: databaseUrl(process.env.DATABASE_URL),
   connectionTimeoutMillis: 10_000,
 });
 const client = await pool.connect();

@@ -1,54 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Concept
 
-## Getting Started
+A collection of tools for a Discord community. Sign in with Discord to create content and collaborate; public tierlists remain available to guests.
 
-First, run the development server:
+## Routes
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- `/dashboard` — tool overview and default landing page.
+- `/tierlists` — public tierlists, most recently updated first.
+- `/tierlists/new` — create a tierlist (sign-in required).
+- `/tierlists/[id]` — view a tierlist or enter edit mode when authorized.
+- `/login` — Discord sign-in.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Previous `/dashboard/new` and `/dashboard/[id]` links redirect to their `/tierlists` equivalents.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Adding another tool
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Add its pages under `app/(workspace)/<tool>/`. The route group provides the shared sidebar, header, and account controls without adding a URL segment.
+2. Register the tool's title, description, route, and Lucide icon in `lib/tools.ts`. The sidebar, active section header, and overview cards use this registry.
+3. Keep feature components in `components/<tool>/` and server/data logic in `lib/<tool>/`. Reserve `components/shell/` for the shared layout and `components/ui/` for shadcn primitives.
+4. Add page metadata. Titles inherit the `%s | Concept` template.
 
 ## Tierlists
 
-- `/dashboard` lists public tierlists, most recently updated first.
-- Signed-in Discord users can create tierlists at `/dashboard/new`.
-- The author or an admin can upload images, drag them between tiers, reorder them, and edit tier labels, colors, and order. Select an image to rename it, remove it, or move it using the tier menu.
-- Click **Save changes** to publish edits. Other users have view access only. Save, upload, and delete endpoints allow the author or an admin; deletion is available inside edit mode.
-- Up to 100 images and 15 tiers per tierlist. PNG, JPEG, and WebP uploads are limited to 5 MB each and converted to WebP thumbnails stored in PostgreSQL.
+Authors, approved editors, and admins can upload images, rank them with drag and drop, and customize tier labels, colors, and order. Select an image to rename, remove, or move it with the tier menu. Click **Save changes** to publish edits.
 
-Apply application database migrations with `npm run db:migrate` after setting `DATABASE_URL`. This assumes the existing Better Auth tables have already been migrated. Migration tracking makes this command safe to rerun.
+Tierlists support up to 100 images and 15 tiers. PNG, JPEG, and WebP files are limited to 5 MB each and converted to WebP thumbnails stored in PostgreSQL.
 
-Run `npm test` for board and image checks, and `npm run test:db` for database ownership, concurrency, and ordering checks. Database tests roll back all fixture records. Node.js 22.18+ is required for the native TypeScript test runner.
+Signed-in users can request edit access. Owners and admins can approve, decline, or revoke access through **Edit access**. Deleting a tierlist is available inside edit mode to owners and admins only.
 
-### Shared editing
+Saved boards and permissions refresh every five seconds while the page is visible. Independent changes merge on save; conflicts keep the local draft intact. **Discard edits and load latest** replaces the draft with the latest saved version. Unsaved movements are not broadcast live.
 
-Signed-in users can request edit access from a tierlist's view page. The owner or an admin can approve or decline requests and remove existing editors through **Edit access**. Approved editors can edit the board and upload images; deleting the tierlist and managing access remain owner/admin actions.
+## Database and verification
 
-Saved boards and permissions refresh every five seconds while the page is visible. Editors keep their local draft when another person saves. Independent changes merge on save; conflicting changes are rejected without overwriting the draft. **Discard edits and load latest** replaces the draft with the latest saved version. This is shared editing with synchronized saves, not live broadcasting of unsaved drag movements.
+Configure `DATABASE_URL`, the Better Auth secret and URL, and Discord OAuth credentials in `.env`. Existing Better Auth tables must be migrated before applying application migrations with `npm run db:migrate`.
+
+Database connections normalize legacy `sslmode=prefer`, `require`, and `verify-ca` aliases to explicit `verify-full`, preserving node-postgres's current certificate verification. Explicit SSL settings and opt-in libpq compatibility are preserved.
+
+- `npm test` — board, image processing, merge, and database URL checks.
+- `npm run test:db` — database permissions, collaboration, and ordering checks; all fixture records are rolled back.
+- `npm run lint` — ESLint.
+- `npm run build` — production build.
+
+Node.js 22.18+ is required for the native TypeScript test runner. The project owner starts the development server.

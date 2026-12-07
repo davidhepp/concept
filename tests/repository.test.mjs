@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { Pool } from "pg";
+import { databaseUrl } from "../lib/database-url.ts";
 
 // Native Node tests resolve the same TypeScript aliases as Next.js.
 registerHooks({
@@ -30,11 +31,11 @@ test(
   { skip: !process.env.DATABASE_URL },
   async () => {
     const pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: databaseUrl(process.env.DATABASE_URL),
       connectionTimeoutMillis: 10_000,
     });
     const client = await pool.connect();
-    globalThis.tierlistPool = client;
+    globalThis.conceptPool = client;
     try {
       await client.query("begin");
       const {
@@ -342,7 +343,7 @@ test(
       await client.query("rollback"); // All test users, lists, and images are discarded.
       client.release();
       await pool.end();
-      delete globalThis.tierlistPool;
+      delete globalThis.conceptPool;
     }
   },
 );

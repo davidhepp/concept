@@ -22,7 +22,7 @@ export async function TierlistGrid() {
       {tierlists.map((tierlist) => (
         <Link
           key={tierlist.id}
-          href={`/dashboard/${tierlist.id}`}
+          href={`/tierlists/${tierlist.id}`}
           className="min-w-0 rounded-lg outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <Card className="h-full transition-colors hover:bg-accent/50">

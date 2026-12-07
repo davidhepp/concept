@@ -4,7 +4,7 @@ import { LoginCard } from "@/components/auth/login-card";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Sign in with Discord to create and manage tierlists.",
+  description: "Sign in to Concept with your Discord account.",
 };
 
 export default function LoginPage() {

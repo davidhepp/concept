@@ -1,11 +1,9 @@
 import { betterAuth } from "better-auth";
 import { admin } from "better-auth/plugins";
-import { Pool } from "pg";
+import { db } from "@/lib/db";
 
 export const auth = betterAuth({
-  database: new Pool({
-    connectionString: process.env.DATABASE_URL,
-  }),
+  database: db,
   plugins: [admin()],
   socialProviders: {
     discord: {

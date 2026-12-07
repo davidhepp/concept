@@ -23,7 +23,9 @@ export async function generateMetadata({
   const tierlist = await loadTierlist((await params).id);
   return {
     title: tierlist.title,
-    description: tierlist.description.slice(0, 160) || `View ${tierlist.title}, created by ${tierlist.authorName}.`,
+    description:
+      tierlist.description.slice(0, 160) ||
+      `View ${tierlist.title}, created by ${tierlist.authorName}.`,
   };
 }
 
@@ -46,7 +48,7 @@ export default function TierlistPage({
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <Link
-        href="/dashboard"
+        href="/tierlists"
         className="text-xs text-muted-foreground hover:text-foreground"
       >
         ← Tierlists

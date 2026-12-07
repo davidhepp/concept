@@ -13,7 +13,7 @@ export async function requestEditAccessAction(id: unknown) {
   if (!parsed.success) return { error: "Tierlist not found." };
   if (!(await requestEditAccess(parsed.data, session.user.id)))
     return { error: "Unable to request edit access." };
-  revalidatePath(`/dashboard/${parsed.data}`);
+  revalidatePath(`/tierlists/${parsed.data}`);
   return { success: true };
 }
 
@@ -42,6 +42,6 @@ export async function reviewEditAccessAction(
     ))
   )
     return { error: "Only the owner or an admin can manage edit access." };
-  revalidatePath(`/dashboard/${input.id}`);
+  revalidatePath(`/tierlists/${input.id}`);
   return { success: true };
 }

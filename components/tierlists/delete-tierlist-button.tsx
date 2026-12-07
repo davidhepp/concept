@@ -18,7 +18,11 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-export function DeleteTierlistButton({ id, title, disabled = false }: {
+export function DeleteTierlistButton({
+  id,
+  title,
+  disabled = false,
+}: {
   id: string;
   title: string;
   disabled?: boolean;
@@ -38,7 +42,7 @@ export function DeleteTierlistButton({ id, title, disabled = false }: {
         setError(result.error);
         setPending(false);
       } else {
-        router.replace("/dashboard");
+        router.replace("/tierlists");
         router.refresh();
       }
     } catch {
@@ -48,23 +52,41 @@ export function DeleteTierlistButton({ id, title, disabled = false }: {
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={(value) => {
-      if (!pending) { setOpen(value); setError(undefined); }
-    }}>
-      <AlertDialogTrigger render={<Button variant="destructive" disabled={disabled} />}>
-        <Trash2 aria-hidden="true" />Delete tierlist
+    <AlertDialog
+      open={open}
+      onOpenChange={(value) => {
+        if (!pending) {
+          setOpen(value);
+          setError(undefined);
+        }
+      }}
+    >
+      <AlertDialogTrigger
+        render={<Button variant="destructive" disabled={disabled} />}
+      >
+        <Trash2 aria-hidden="true" />
+        Delete tierlist
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete tierlist?</AlertDialogTitle>
           <AlertDialogDescription className="break-words">
-            “{title}” and its uploaded images will be permanently deleted. This cannot be undone.
+            “{title}” and its uploaded images will be permanently deleted. This
+            cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={pending} onClick={remove}>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={pending}
+            onClick={remove}
+          >
             {pending ? "Deleting…" : "Delete tierlist"}
           </AlertDialogAction>
         </AlertDialogFooter>

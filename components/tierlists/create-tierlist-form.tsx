@@ -25,7 +25,7 @@ export function CreateTierlistForm() {
           if (result.error) {
             setError(result.error);
             setBusy(false);
-          } else if (result.id) router.push(`/dashboard/${result.id}`);
+          } else if (result.id) router.push(`/tierlists/${result.id}`);
         } catch {
           setError("Unable to create the tierlist. Try again.");
           setBusy(false);

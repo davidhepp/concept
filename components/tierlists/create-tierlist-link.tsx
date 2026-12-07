@@ -10,7 +10,7 @@ export function CreateTierlistLink() {
   return (
     <Button
       nativeButton={false}
-      render={<Link href={session ? "/dashboard/new" : "/login"} />}
+      render={<Link href={session ? "/tierlists/new" : "/login"} />}
       disabled={isPending}
       size="lg"
     >
