@@ -98,7 +98,7 @@ export function VoiceOverview({ overview }: { overview: Overview }) {
           </CardHeader>
           <CardContent>
             {overview.users.length ? (
-              <VoiceChart users={overview.users} />
+              <VoiceChart users={overview.users} currentUserId={overview.you?.userId} />
             ) : (
               <div className="flex h-64 items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground">
                 No voice activity yet
