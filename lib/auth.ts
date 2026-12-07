@@ -1,10 +1,12 @@
 import { betterAuth } from "better-auth";
 import { admin } from "better-auth/plugins";
+import { adminEndpointGuard } from "@/lib/admin/auth-hook";
 import { db } from "@/lib/db";
 
 export const auth = betterAuth({
   database: db,
   plugins: [admin()],
+  hooks: { before: adminEndpointGuard },
   socialProviders: {
     discord: {
       clientId: process.env.DISCORD_CLIENT_ID as string,

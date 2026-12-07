@@ -1,4 +1,9 @@
-import { LayoutDashboard, ListOrdered, type LucideIcon } from "lucide-react";
+import {
+  LayoutDashboard,
+  ListOrdered,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 export type ToolDefinition = {
   id: string;
@@ -25,11 +30,18 @@ export const overviewNavigation = {
   icon: LayoutDashboard,
 };
 
+export const adminNavigation = {
+  title: "User management",
+  href: "/admin/users",
+  icon: Users,
+};
+
 export function isNavigationActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function getWorkspaceTitle(pathname: string) {
+  if (isNavigationActive(pathname, "/admin")) return adminNavigation.title;
   return (
     tools.find((tool) => isNavigationActive(pathname, tool.href))?.title ??
     overviewNavigation.title

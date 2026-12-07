@@ -1,18 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useLogin } from "@/hooks/use-login";
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { DiscordButton } from "./discord-button";
 
 export function LoginCard() {
@@ -23,12 +21,12 @@ export function LoginCard() {
     <Card
       aria-labelledby="login-title"
       aria-busy={isPending || busy}
-      className="w-full max-w-[380px] rounded-xl bg-[#141416] shadow-sm [--card-spacing:--spacing(7)] sm:[--card-spacing:--spacing(8)]"
+      className="w-full rounded-xl shadow-sm [--card-spacing:--spacing(7)] sm:[--card-spacing:--spacing(8)]"
     >
-      <CardHeader className="gap-2">
+      <CardHeader className="gap-2 text-center">
         <CardTitle>
           <h1 id="login-title" className="text-xl font-semibold tracking-tight">
-            {session ? "Account" : "Sign in"}
+            {session ? "Signed in" : "Sign in to Concept"}
           </h1>
         </CardTitle>
         <CardDescription className="text-sm">
@@ -51,11 +49,6 @@ export function LoginCard() {
           </div>
         ) : session ? (
           <div className="flex flex-col gap-3">
-            <p className="mb-1 text-xs text-muted-foreground">
-              {session.user.role?.split(",").includes("admin")
-                ? "Admin"
-                : "Member"}
-            </p>
             <Button
               nativeButton={false}
               render={<Link href="/dashboard" />}
@@ -69,7 +62,7 @@ export function LoginCard() {
               disabled={busy}
               onClick={signOut}
             >
-              {busy ? "Signing out…" : "Sign out"}
+              {busy ? "Logging out…" : "Log out"}
             </Button>
           </div>
         ) : (
@@ -83,18 +76,6 @@ export function LoginCard() {
           </p>
         )}
       </CardContent>
-      <Separator />
-      <CardFooter className="justify-center">
-        <Button
-          nativeButton={false}
-          variant="ghost"
-          render={<Link href="/dashboard" />}
-          className="gap-2 text-muted-foreground"
-        >
-          <ArrowLeft aria-hidden="true" />
-          Back to Concept
-        </Button>
-      </CardFooter>
     </Card>
   );
 }

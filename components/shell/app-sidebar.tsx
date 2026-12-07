@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AdminNavigation } from "@/components/admin/admin-navigation";
+import { UserMenu } from "./user-menu";
 import { Brand } from "@/components/brand/brand";
 import { tools, overviewNavigation, isNavigationActive } from "@/lib/tools";
 import {
@@ -11,6 +13,7 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
+  SidebarFooter,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -75,7 +78,11 @@ function SidebarView({ pathname }: { pathname: string }) {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        <AdminNavigation pathname={pathname} />
       </SidebarContent>
+      <SidebarFooter className="p-3">
+        <UserMenu />
+      </SidebarFooter>
     </Sidebar>
   );
 }

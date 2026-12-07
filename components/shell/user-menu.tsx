@@ -1,68 +1,146 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { LogIn, LogOut, MoreVertical } from "lucide-react";
 import { useLogin } from "@/hooks/use-login";
+import { useDiscordAccount } from "@/hooks/use-discord-account";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+
+function AccountIdentity({
+  name,
+  image,
+  discordId,
+}: {
+  name: string;
+  image?: string | null;
+  discordId: string;
+}) {
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <Avatar className="size-8 shrink-0 rounded-lg">
+        <AvatarImage src={image ?? undefined} alt="" />
+        <AvatarFallback className="rounded-lg">
+          {name.slice(0, 2).toUpperCase()}
+        </AvatarFallback>
+      </Avatar>
+      <div className="grid min-w-0 flex-1 gap-0.5 text-left leading-tight">
+        <span className="truncate text-[13px] font-medium">{name}</span>
+        <span
+          className="truncate text-[11px] text-muted-foreground"
+          title={discordId}
+        >
+          {discordId}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export function UserMenu() {
   const { session, isPending, sessionError, signOut, busy, error } = useLogin();
-
-  if (isPending) {
+  const { discordId, loading } = useDiscordAccount(session?.user.id);
+  const { isMobile, setOpenMobile } = useSidebar();
+  if (isPending)
     return (
-      <span role="status" className="size-9 rounded-full bg-white/5">
-        <span className="sr-only">Loading account…</span>
-      </span>
+      <Skeleton
+        role="status"
+        aria-label="Loading account"
+        className="h-12 w-full rounded-lg"
+      />
     );
-  }
-
-  if (!session) {
+  if (!session)
     return (
-      <Link
-        href="/login"
-        className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-400"
-      >
-        {sessionError ? "Retry sign in" : "Sign in"}
-      </Link>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            render={<Link href="/login" />}
+            size="lg"
+            onClick={() => setOpenMobile(false)}
+          >
+            <LogIn aria-hidden="true" />
+            <span>{sessionError ? "Retry sign in" : "Sign in"}</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
     );
-  }
-
+  const idLabel = loading
+    ? "Loading Discord ID…"
+    : (discordId ?? "Discord ID unavailable");
   return (
-    <details className="group relative">
-      <summary
-        aria-label="Account menu"
-        className="flex size-9 cursor-pointer list-none items-center justify-center overflow-hidden rounded-full border border-white/10 bg-violet-400/15 text-sm font-medium text-violet-200 outline-offset-4 marker:content-none focus-visible:outline-2 focus-visible:outline-violet-400 [&::-webkit-details-marker]:hidden"
-      >
-        {session.user.image ? (
-          <Image
-            src={session.user.image}
-            alt={session.user.name}
-            width={36}
-            height={36}
-            unoptimized
-            className="size-full object-cover"
-          />
-        ) : (
-          <span>{session.user.name.slice(0, 1).toUpperCase()}</span>
-        )}
-      </summary>
-      <div className="absolute top-12 right-0 z-20 w-60 rounded-xl border border-white/10 bg-[#18181b] p-2 shadow-xl">
-        <p className="break-words px-3 py-2 text-sm font-medium text-zinc-200">
-          {session.user.name}
+    <>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              disabled={busy}
+              render={
+                <SidebarMenuButton
+                  size="lg"
+                  className="h-12 gap-2 rounded-lg bg-transparent px-2"
+                  aria-label="Account menu"
+                />
+              }
+            >
+              <AccountIdentity
+                name={session.user.name}
+                image={session.user.image}
+                discordId={idLabel}
+              />
+              <MoreVertical
+                aria-hidden="true"
+                className="ml-auto size-4 shrink-0"
+              />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              side={isMobile ? "top" : "right"}
+              align="end"
+              sideOffset={8}
+              className="w-64 rounded-xl"
+            >
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="p-2 font-normal">
+                  <AccountIdentity
+                    name={session.user.name}
+                    image={session.user.image}
+                    discordId={idLabel}
+                  />
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                disabled={busy}
+                onClick={() => {
+                  void signOut();
+                }}
+              >
+                <LogOut aria-hidden="true" />
+                {busy ? "Logging out…" : "Log out"}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SidebarMenuItem>
+      </SidebarMenu>
+      {error && (
+        <p role="alert" className="px-2 text-xs text-destructive">
+          {error}
         </p>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={signOut}
-          className="w-full rounded-lg px-3 py-2 text-left text-sm text-zinc-400 hover:bg-white/5 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-violet-400 disabled:opacity-50"
-        >
-          {busy ? "Signing out…" : "Sign out"}
-        </button>
-        {error && (
-          <p role="alert" className="px-3 py-2 text-xs text-red-300">
-            {error}
-          </p>
-        )}
-      </div>
-    </details>
+      )}
+    </>
   );
 }

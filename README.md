@@ -41,3 +41,21 @@ Database connections normalize legacy `sslmode=prefer`, `require`, and `verify-c
 - `npm run build` — production build.
 
 Node.js 22.18+ is required for the native TypeScript test runner. The project owner starts the development server.
+
+## User administration
+
+Active administrators can open `/admin/users` from **Administration → User management**. The page supports paginated name/email search, role changes, bans/unbans, session revocation, and permanent account deletion. Account deletion also removes the user's owned tierlists and images. No local-password or account-creation flow is exposed; users continue to register through Discord.
+
+Every user-data query and management action checks an authoritative Better Auth session with cookie-cache bypass. A Better Auth before hook also checks direct admin API calls and rejects banned, non-admin, or impersonated sessions. The dashboard prevents self-demotion, self-ban, and self-deletion. Inputs are validated on the server, user DTOs contain no credentials or session tokens, and admin pages are request-rendered and excluded from search indexing.
+
+`npm run test:db` includes real Better Auth API security tests using signed, temporary sessions. Fixture accounts and all changes are rolled back; existing accounts are not modified.
+
+## Brand and Discord application assets
+
+The canonical logo is `public/brand/concept-logo.svg`. A 1024×1024 PNG for the Discord Developer Portal is available at `public/brand/concept-logo.png`. Run `npm run brand:generate` after changing the SVG to regenerate the PNG and `app/icon.svg` favicon. App branding loads the SVG asset rather than embedding its markup.
+
+## Public policies
+
+`/privacy` and `/terms` are public, require no sign-in, and are linked from the login screen. Add their full deployed HTTPS URLs to the Discord application's Privacy Policy and Terms of Service fields. Operator/contact details are centralized in `lib/site.ts`.
+
+The policies describe Discord OAuth (`identify` and `email`), public tierlists/images, collaboration, user administration, Vercel hosting, Neon storage, and data requests. No bot is connected yet; the policies must be updated before new bot permissions or data processing are introduced. Keep the notices aligned with the actual deployment and review legal requirements when changing the service.
