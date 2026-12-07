@@ -30,7 +30,7 @@ function AccountIdentity({
 }: {
   name: string;
   image?: string | null;
-  discordId: string;
+  discordId?: string;
 }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -42,12 +42,12 @@ function AccountIdentity({
       </Avatar>
       <div className="grid min-w-0 flex-1 gap-0.5 text-left leading-tight">
         <span className="truncate text-[13px] font-medium">{name}</span>
-        <span
+        {discordId && <span
           className="truncate text-[11px] text-muted-foreground"
           title={discordId}
         >
           {discordId}
-        </span>
+        </span>}
       </div>
     </div>
   );
@@ -101,7 +101,6 @@ export function UserMenu() {
               <AccountIdentity
                 name={session.user.name}
                 image={session.user.image}
-                discordId={idLabel}
               />
               <MoreVertical
                 aria-hidden="true"
