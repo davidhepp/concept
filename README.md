@@ -25,7 +25,7 @@ Authors, approved editors, and admins can upload images, rank them with drag and
 
 Tierlists support up to 100 images and 15 tiers. PNG, JPEG, and WebP files are limited to 5 MB each and converted to WebP thumbnails stored in PostgreSQL.
 
-Signed-in users can request edit access. Owners and admins can approve, decline, or revoke access through **Edit access**. Deleting a tierlist is available inside edit mode to owners and admins only.
+Approved users can request edit access. The three-dot tierlist menu provides **Edit**, **Access**, and **Delete**; Access and Delete are limited to owners and admins. Deletion requires confirmation. In edit mode, Add tier is embedded at the bottom of the tier rows, and access/deletion remain available from the header menu.
 
 Saved boards and permissions refresh every five seconds while the page is visible. Independent changes merge on save; conflicts keep the local draft intact. **Discard edits and load latest** replaces the draft with the latest saved version. Unsaved movements are not broadcast live.
 

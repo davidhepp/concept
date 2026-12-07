@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -40,11 +40,9 @@ const collisionDetection: CollisionDetection = (args) => {
 export function BoardEditor({
   board,
   onChange,
-  actions,
 }: {
   board: Board;
   onChange: (update: (board: Board) => Board) => void;
-  actions?: ReactNode;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -133,6 +131,18 @@ export function BoardEditor({
               />
             </div>
           ))}
+          <Button
+            variant="ghost"
+            className="h-10 w-full rounded-none text-muted-foreground hover:text-foreground"
+            disabled={board.rows.length >= MAX_ROWS}
+            onClick={() => {
+              const row = { id: crypto.randomUUID(), label: "New tier", color: "#c4b5fd" };
+              onChange((current) => ({ ...current, rows: [...current.rows, row] }));
+            }}
+          >
+            <Plus aria-hidden="true" />
+            Add tier
+          </Button>
         </div>
         <section aria-label="Unranked images" className="mt-5">
           <h3 className="mb-3 text-xs font-medium text-muted-foreground">
@@ -155,25 +165,6 @@ export function BoardEditor({
           ) : null}
         </DragOverlay>
       </DndContext>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          size="lg"
-          disabled={board.rows.length >= MAX_ROWS}
-          onClick={() => {
-            const row = {
-              id: crypto.randomUUID(),
-              label: "New tier",
-              color: "#c4b5fd",
-            };
-            onChange((current) => ({ ...current, rows: [...current.rows, row] }));
-          }}
-        >
-          <Plus />
-          Add tier
-        </Button>
-        {actions}
-      </div>
       {selected && (
         <ItemControls
           item={selected}

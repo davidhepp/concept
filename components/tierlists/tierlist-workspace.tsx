@@ -1,14 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import type { Tierlist } from "@/lib/tierlists/repository";
 import { useTierlistCollaboration } from "@/hooks/use-tierlist-collaboration";
-import { Button } from "@/components/ui/button";
 import { BoardView } from "./board-view";
 import { TierlistEditor } from "./tierlist-editor";
-import { EditAccessDialog } from "./edit-access-dialog";
+import { TierlistActions } from "./tierlist-actions";
 import { RequestEditAccess } from "./request-edit-access";
 import { isApprovedUser } from "@/lib/membership/policy";
 
@@ -33,22 +31,13 @@ export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
   const canEdit = Boolean(
     session && approved && (collaboration.access?.canEdit ?? canManage),
   );
-  const accessDialog = canManage ? (
-    <EditAccessDialog
-      id={current.id}
-      entries={collaboration.access?.entries ?? []}
-      onChanged={collaboration.refresh}
-    />
-  ) : null;
-
   if (canEdit && session && editingAs === `${current.id}:${session.user.id}`) {
     return (
       <div className="space-y-5">
         <TierlistEditor
           key={current.id}
           tierlist={current}
-          canManage={canManage}
-          managementActions={accessDialog}
+          renderActions={canManage ? (disabled) => <TierlistActions id={current.id} title={current.title} canManage={canManage} entries={collaboration.access?.entries ?? []} onChanged={collaboration.refresh} disabled={disabled} /> : undefined}
           onClose={() => setEditingAs(null)}
           onSaved={(saved) => {
             setSavedTierlist(saved);
@@ -77,14 +66,7 @@ export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canEdit && session ? (
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => setEditingAs(`${current.id}:${session.user.id}`)}
-            >
-              <Pencil aria-hidden="true" />
-              Edit tierlist
-            </Button>
+            <TierlistActions id={current.id} title={current.title} canManage={canManage} entries={collaboration.access?.entries ?? []} onChanged={collaboration.refresh} onEdit={() => setEditingAs(`${current.id}:${session.user.id}`)} />
           ) : (
             <RequestEditAccess
               id={current.id}

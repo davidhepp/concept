@@ -22,13 +22,22 @@ export function DeleteTierlistButton({
   id,
   title,
   disabled = false,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   id: string;
   title: string;
   disabled?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  function setOpen(value: boolean) {
+    setInternalOpen(value);
+    onOpenChange?.(value);
+  }
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -61,12 +70,12 @@ export function DeleteTierlistButton({
         }
       }}
     >
-      <AlertDialogTrigger
+      {controlledOpen === undefined && <AlertDialogTrigger
         render={<Button variant="destructive" size="lg" disabled={disabled} />}
       >
         <Trash2 aria-hidden="true" />
         Delete tierlist
-      </AlertDialogTrigger>
+      </AlertDialogTrigger>}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete tierlist?</AlertDialogTitle>

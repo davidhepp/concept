@@ -19,10 +19,14 @@ export function EditAccessDialog({
   id,
   entries,
   onChanged,
+  open,
+  onOpenChange,
 }: {
   id: string;
   entries: AccessEntry[];
   onChanged: () => Promise<void>;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
@@ -41,11 +45,11 @@ export function EditAccessDialog({
     }
   }
   return (
-    <Dialog>
-      <DialogTrigger render={<Button variant="outline" size="lg" />}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open === undefined && <DialogTrigger render={<Button variant="outline" size="lg" />}>
         <Users aria-hidden="true" />
         Edit access{requests.length ? ` (${requests.length})` : ""}
-      </DialogTrigger>
+      </DialogTrigger>}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Edit access</DialogTitle>

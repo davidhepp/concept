@@ -10,18 +10,15 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BoardEditor } from "./board-editor";
 import { ImageUpload } from "./image-upload";
-import { DeleteTierlistButton } from "./delete-tierlist-button";
 
 export function TierlistEditor({
   tierlist,
   onClose,
   onSaved,
-  canManage,
-  managementActions,
+  renderActions,
 }: {
   tierlist: Tierlist;
-  canManage: boolean;
-  managementActions?: ReactNode;
+  renderActions?: (disabled: boolean) => ReactNode;
   onClose: () => void;
   onSaved: (tierlist: Tierlist) => void;
 }) {
@@ -55,6 +52,7 @@ export function TierlistEditor({
           >
             {editor.saving ? "Saving…" : "Save changes"}
           </Button>
+          {renderActions?.(busy)}
         </div>
       </div>
       {editor.remoteChanged && !editor.error && (
@@ -108,7 +106,6 @@ export function TierlistEditor({
         <BoardEditor
           board={editor.board}
           onChange={editor.updateBoard}
-          actions={canManage ? <>{managementActions}<DeleteTierlistButton id={tierlist.id} title={tierlist.title} disabled={busy} /></> : null}
         />
       </fieldset>
     </div>
