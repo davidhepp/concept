@@ -16,6 +16,7 @@ test("voice joins, moves, checkpoints, reconnects and Discord account matching",
     // Temporary tables shadow app tables on this dedicated connection. No real records change.
     const schema = await readFile(new URL("../migrations/2026-12-07-voice-activity.sql", import.meta.url), "utf8");
     await client.query(schema.replaceAll("CREATE TABLE", "CREATE TEMP TABLE"));
+    await client.query(await readFile(new URL("../migrations/2026-12-07_03-voice-lifetime.sql", import.meta.url), "utf8"));
     await client.query('CREATE TEMP TABLE "user"(id text PRIMARY KEY, name text, image text)');
     await client.query('CREATE TEMP TABLE account("userId" text, "providerId" text, "accountId" text)');
     const store = new VoiceStore(client, "guild");
@@ -35,17 +36,21 @@ test("voice joins, moves, checkpoints, reconnects and Discord account matching",
     assert.equal(result.rows[1].channel_id, "second");
     await client.query('INSERT INTO "user" VALUES ($1,$2,$3)', ["concept-user", "Account name", "https://cdn.discordapp.com/avatar.webp"]);
     await client.query('INSERT INTO account VALUES ($1,$2,$3)', ["concept-user", "discord", "discord-user"]);
-    const ranking = await client.query(activityQuery, ["guild", "concept-user"]);
+    const ranking = await client.query(activityQuery, ["guild", "concept-user", 30]);
     assert.equal(ranking.rows[0].seconds, 120);
     assert.equal(ranking.rows[0].account_user_id, "concept-user");
     assert.equal(ranking.rows[0].display_name, "Account name");
     assert.equal(ranking.rows[0].rank, 1);
     assert.equal(ranking.rows[0].online, false);
-    assert.equal((await client.query(activityQuery, ["other-guild", "concept-user"])).rowCount, 0);
+    assert.equal((await client.query(activityQuery, ["other-guild", "concept-user", 30])).rowCount, 0);
     // Clip a session spanning the reporting boundary to the 30-day window.
     await client.query("UPDATE voice_session SET started_at=now()-interval '31 days', observed_until=now()-interval '29 days', ended_at=now()-interval '29 days' WHERE channel_id='second'");
-    const clipped = await client.query(activityQuery, ["guild", "concept-user"]);
+    const clipped = await client.query(activityQuery, ["guild", "concept-user", 30]);
     assert.ok(Math.abs(clipped.rows[0].seconds - 86490) < 3);
+    const day = await client.query(activityQuery, ["guild", "concept-user", 1]);
+    const year = await client.query(activityQuery, ["guild", "concept-user", 365]);
+    assert.equal(day.rows[0].seconds, 90, "the day view excludes sessions outside the past 24 hours");
+    assert.ok(Math.abs(year.rows[0].seconds - 172890) < 3, "the year view includes the full older session");
     // A restart while a user is still in voice never bridges the unobserved gap.
     await store.reconcile([member], at(500), true);
     await store.reconcile([member], at(530));
@@ -59,9 +64,21 @@ test("voice joins, moves, checkpoints, reconnects and Discord account matching",
     await client.query(`INSERT INTO voice_session(id,guild_id,user_id,channel_id,channel_name,started_at,observed_until,ended_at)
       SELECT gen_random_uuid(),'guild',user_id,'channel','General',now()-interval '29 days',now(),now()
       FROM voice_participant WHERE user_id LIKE 'member-%'`);
-    const outsideTop20 = await client.query(activityQuery, ["guild", "concept-user"]);
+    const outsideTop20 = await client.query(activityQuery, ["guild", "concept-user", 30]);
     assert.equal(outsideTop20.rows.length, 21);
     assert.equal(outsideTop20.rows.at(-1).account_user_id, "concept-user");
     assert.equal(outsideTop20.rows.at(-1).rank, 22);
+    // Archive older details once, retaining exact lifetime totals for inactive members.
+    await client.query("INSERT INTO voice_participant(guild_id,user_id,display_name) VALUES('guild','archived-user','Archived member')");
+    await client.query(`INSERT INTO voice_session(id,guild_id,user_id,channel_id,channel_name,started_at,observed_until,ended_at)
+      VALUES(gen_random_uuid(),'guild','archived-user','old-channel','General',now()-interval '500 days',now()-interval '400 days',now()-interval '400 days')`);
+    const lifetime = async () => (await client.query(activityQuery, ["guild", "concept-user", 0])).rows.find((row) => row.user_id === "archived-user");
+    assert.equal((await lifetime()).seconds, 8640000);
+    await store.reconcile([member], new Date());
+    assert.equal((await lifetime()).seconds, 8640000, "archiving does not change all-time totals");
+    await store.reconcile([member], new Date());
+    assert.equal((await lifetime()).seconds, 8640000, "repeated cleanup never double counts");
+    assert.equal((await client.query("SELECT count(*)::int AS count FROM voice_session WHERE user_id='archived-user'")).rows[0].count, 0);
+    assert.equal((await client.query(activityQuery, ["guild", "concept-user", 365])).rows.some((row) => row.user_id === "archived-user"), false);
   } finally { client.release(); await pool.end(); }
 });

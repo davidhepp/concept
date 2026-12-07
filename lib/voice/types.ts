@@ -1,3 +1,5 @@
+import type { VoicePeriod } from "./period";
+
 export type VoiceUser = {
   userId: string;
   name: string;
@@ -10,6 +12,7 @@ export type VoiceUser = {
 };
 
 export type VoiceOverview = {
+  period: VoicePeriod;
   users: VoiceUser[];
   totalSeconds: number;
   participants: number;

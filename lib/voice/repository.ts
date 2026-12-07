@@ -2,11 +2,12 @@ import "server-only";
 import { db } from "@/lib/db";
 import { activityQuery } from "./queries.mjs";
 import type { VoiceOverview } from "./types";
+import { voicePeriods, type VoicePeriod } from "./period";
 
-export async function getVoiceOverview(viewerId: string): Promise<VoiceOverview> {
+export async function getVoiceOverview(viewerId: string, period: VoicePeriod = "month"): Promise<VoiceOverview> {
   const guildId = process.env.DISCORD_GUILD_ID ?? "605325191991656470";
   const [activity, status] = await Promise.all([
-    db.query(activityQuery, [guildId, viewerId]),
+    db.query(activityQuery, [guildId, viewerId, voicePeriods[period].days]),
     db.query(
       "SELECT connected AND last_seen_at > now() - interval '90 seconds' AS connected, last_seen_at FROM voice_tracker WHERE guild_id=$1",
       [guildId],
@@ -18,12 +19,13 @@ export async function getVoiceOverview(viewerId: string): Promise<VoiceOverview>
       name: row.display_name,
       avatar: row.avatar_url,
       seconds: Number(row.seconds),
-      sessions: row.sessions,
+      sessions: Number(row.sessions),
       online: Boolean(tracker?.connected && row.online),
       accountUserId: row.account_user_id ?? null,
       rank: row.rank,
     }));
   return {
+    period,
     users: users.filter((user) => user.rank <= 20),
     you: users.find((user) => user.accountUserId === viewerId) ?? null,
     totalSeconds: Number(activity.rows[0]?.total_seconds ?? 0),

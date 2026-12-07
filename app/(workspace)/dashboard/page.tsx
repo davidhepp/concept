@@ -9,6 +9,9 @@ import { getVoiceOverview } from "@/lib/voice/repository";
 import { VoiceOverview } from "@/components/overview/voice-overview";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { parseVoicePeriod } from "@/lib/voice/period";
+
+type SearchParams = Promise<{ period?: string | string[] }>;
 
 export const metadata: Metadata = {
   title: "Overview",
@@ -16,23 +19,33 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-async function Activity() {
+async function Activity({ searchParams }: { searchParams: SearchParams }) {
   const session = await getCurrentSession(await headers());
-  if (!session) return (
-    <div className="rounded-lg border border-dashed p-8 text-center">
-      <p className="mb-4 text-sm text-muted-foreground">Sign in to see community voice activity.</p>
-      <Button nativeButton={false} render={<Link href="/login" />}>Sign in</Button>
-    </div>
-  );
+  if (!session)
+    return (
+      <div className="rounded-lg border border-dashed p-8 text-center">
+        <p className="mb-4 text-sm text-muted-foreground">
+          Sign in to see community voice activity.
+        </p>
+        <Button nativeButton={false} render={<Link href="/login" />}>
+          Sign in
+        </Button>
+      </div>
+    );
   if (!isApprovedUser(session.user)) return <PendingApproval />;
-  return <VoiceOverview overview={await getVoiceOverview(session.user.id)} />;
+  const period = parseVoicePeriod((await searchParams).period);
+  return <VoiceOverview overview={await getVoiceOverview(session.user.id, period)} />;
 }
 
-export default function OverviewPage() {
+export default function OverviewPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div><h2 className="text-xl font-semibold">Voice activity</h2><p className="mt-1 text-sm text-muted-foreground">Community activity over the last 30 days.</p></div>
-      <Suspense fallback={<Skeleton className="h-96 w-full rounded-lg" />}><Activity /></Suspense>
+      <div>
+        <h2 className="text-xl font-semibold">Activity</h2>
+      </div>
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-lg" />}>
+        <Activity searchParams={searchParams} />
+      </Suspense>
     </div>
   );
 }

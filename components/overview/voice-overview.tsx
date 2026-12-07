@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Clock3, Headphones } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -23,15 +23,26 @@ import {
 import { formatVoiceTime } from "@/lib/voice/format";
 import type { VoiceOverview as Overview } from "@/lib/voice/types";
 import { VoiceChart } from "./voice-chart";
+import { VoicePeriodSwitcher } from "./voice-period-switcher";
+import { voicePeriods, type VoicePeriod } from "@/lib/voice/period";
 
 export function VoiceOverview({ overview }: { overview: Overview }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const [pending, startTransition] = useTransition();
+  const periodDescription = voicePeriods[overview.period].description;
+  function changePeriod(period: VoicePeriod) {
+    if (period === overview.period) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("period", period);
+    startTransition(() => router.replace(`/dashboard?${params}`, { scroll: false }));
+  }
   useEffect(() => {
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (!pending && document.visibilityState === "visible") router.refresh();
     }, 30_000);
     return () => clearInterval(timer);
-  }, [router]);
+  }, [router, pending]);
   const metrics = [
     {
       label: "Time in voice",
@@ -48,7 +59,12 @@ export function VoiceOverview({ overview }: { overview: Overview }) {
     },
   ];
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-busy={pending}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground" aria-live="polite">{periodDescription}</p>
+        <VoicePeriodSwitcher period={overview.period} pending={pending} onChange={changePeriod} />
+      </div>
+      <div className={`space-y-6 transition-opacity ${pending ? "opacity-50" : ""}`}>
       <div className="grid gap-4 sm:grid-cols-3">
         {metrics.map((metric) => (
           <Card key={metric.label}>
@@ -78,7 +94,7 @@ export function VoiceOverview({ overview }: { overview: Overview }) {
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Most active in voice</CardTitle>
-            <CardDescription>Top 10 members · last 30 days</CardDescription>
+            <CardDescription>Top 10 members · {periodDescription.toLowerCase()}</CardDescription>
           </CardHeader>
           <CardContent>
             {overview.users.length ? (
@@ -94,7 +110,7 @@ export function VoiceOverview({ overview }: { overview: Overview }) {
           <CardHeader>
             <CardTitle>Member ranking</CardTitle>
             <CardDescription>
-              Top 20 · time connected to voice channels
+              Top 20 · {periodDescription.toLowerCase()}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -162,6 +178,7 @@ export function VoiceOverview({ overview }: { overview: Overview }) {
             </Table>
           </CardContent>
         </Card>
+      </div>
       </div>
     </div>
   );

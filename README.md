@@ -64,7 +64,7 @@ The policies describe Discord OAuth (`identify` and `email`), voice connection s
 
 ## Voice activity
 
-The overview replaces the old tool cards with a shadcn bar chart, a top-20 ranking, and community/personal statistics for the last 30 days. Tracked Discord IDs are joined to Better Auth's Discord accounts, using account names/avatars when linked and highlighting the signed-in user. The personal ranking remains available outside the top 20. Unregistered server members can be tracked but are not given empty website accounts.
+The overview replaces the old tool cards with a shadcn bar chart, a top-20 ranking, and community/personal statistics with Day (24 hours), Month (30 days), Year (365 days), and All time views. Tracked Discord IDs are joined to Better Auth's Discord accounts, using account names/avatars when linked and highlighting the signed-in user. The personal ranking remains available outside the top 20. Unregistered server members can be tracked but are not given empty website accounts.
 
 The separate Docker bot runs on the existing SSH host, with no Render costs or inbound ports. See [bot/README.md](bot/README.md) for deployment, restart behavior, retention, and secret setup. The bot uses a restricted database login and only guild/voice-state intents. Apply migrations before deploying the website. `DISCORD_GUILD_ID` defaults to the associated server (`605325191991656470`) on the website; the bot receives it from its server environment.
 

@@ -91,11 +91,19 @@ export class VoiceStore {
       for (const member of members) await this.member(member, member.userId, at);
       await this.status(true, at);
       await this.client.query(
-        "DELETE FROM voice_session WHERE guild_id = $1 AND ended_at < $2::timestamptz - interval '90 days'",
+        `WITH expired AS (
+           DELETE FROM voice_session WHERE guild_id = $1 AND ended_at < $2::timestamptz - interval '365 days'
+           RETURNING user_id, extract(epoch FROM ended_at-started_at) AS seconds
+         ), totals AS (
+           SELECT user_id, sum(seconds) AS seconds, count(*) AS sessions FROM expired GROUP BY user_id
+         )
+         UPDATE voice_participant p SET archived_seconds=p.archived_seconds+t.seconds,
+           archived_sessions=p.archived_sessions+t.sessions
+         FROM totals t WHERE p.guild_id=$1 AND p.user_id=t.user_id`,
         [this.guildId, at],
       );
       await this.client.query(
-        `DELETE FROM voice_participant p WHERE guild_id=$1
+        `DELETE FROM voice_participant p WHERE guild_id=$1 AND archived_sessions=0
          AND NOT EXISTS(SELECT 1 FROM voice_session s WHERE s.guild_id=p.guild_id AND s.user_id=p.user_id)`,
         [this.guildId],
       );

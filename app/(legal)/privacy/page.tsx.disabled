@@ -250,9 +250,10 @@ export default function PrivacyPage() {
           or personal information also needs removal.
         </p>
         <p>
-          Closed voice sessions are retained for up to 90 days and deleted by
-          the running tracker, together with profiles that no longer have
-          sessions. The overview covers the last 30 days. If the tracker is
+          Closed voice sessions are retained for up to 365 days and deleted by
+          the running tracker, and their durations are added to lifetime totals. Profiles and
+          lifetime totals are retained while needed for the All time view, until
+          deletion is requested or the feature is discontinued. The overview offers the last 24 hours, 30 days, 365 days, or all time. If the tracker is
           stopped, scheduled deletion resumes when it starts again. Voice
           records are separate from website accounts: deleting an account or
           revoking OAuth alone does not delete these records or stop observation
