@@ -2,7 +2,7 @@
 
 import { useEffect, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Clock3, Headphones } from "lucide-react";
+import { Clock3, Headphones, User } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -45,7 +45,7 @@ export function VoiceOverview({ overview }: { overview: Overview }) {
   }, [router, pending]);
   const metrics = [
     {
-      label: "Time in voice",
+      label: "Total time in voice",
       value: formatVoiceTime(overview.totalSeconds),
       icon: Clock3,
     },
@@ -55,7 +55,7 @@ export function VoiceOverview({ overview }: { overview: Overview }) {
         ? `Your voice time · #${overview.you.rank}`
         : "Your voice time",
       value: formatVoiceTime(overview.you?.seconds ?? 0),
-      icon: Clock3,
+      icon: User,
     },
   ];
   return (
