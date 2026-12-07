@@ -28,8 +28,10 @@ test(
   "admin management rejects invalid sessions and enforces current roles using real Better Auth APIs",
   { skip: !process.env.DATABASE_URL || !process.env.BETTER_AUTH_SECRET },
   async () => {
+    const url = new URL(databaseUrl(process.env.DATABASE_URL));
+    url.hostname = url.hostname.replace("-pooler.", ".");
     const pool = new Pool({
-      connectionString: databaseUrl(process.env.DATABASE_URL),
+      connectionString: url.toString(),
       connectionTimeoutMillis: 10000,
     });
     const client = await pool.connect();
@@ -71,6 +73,7 @@ test(
       await client.query("begin");
       const { auth } = await import("../lib/auth.ts");
       const { requireAdmin } = await import("../lib/admin/authorization.ts");
+      const { getApprovedSession } = await import("../lib/membership/session.ts");
       const { listAdminUsers, mutateAdminUser } =
         await import("../lib/admin/service.ts");
       const { defaultBoard } = await import("../lib/tierlists/board.ts");
@@ -279,6 +282,15 @@ test(
         userId: target,
         role: "user",
       });
+      const targetHeaders = await sessionFor(target);
+      assert.ok(await getApprovedSession(targetHeaders));
+      await mutateAdminUser(adminHeaders, { action: "role", userId: target, role: "guest" });
+      assert.equal(await getApprovedSession(targetHeaders), null, "revoking approval affects an existing session immediately");
+      await assert.rejects(auth.api.setRole({ headers: targetHeaders, body: { userId: target, role: "user" } }), denied(403));
+      await assert.rejects(auth.api.updateUser({ headers: targetHeaders, body: { name: "Guest", role: "admin" } }), denied(400));
+      assert.equal((await client.query('select role from "user" where id=$1', [target])).rows[0].role, "guest", "self-update cannot change approval");
+      await mutateAdminUser(adminHeaders, { action: "role", userId: target, role: "user" });
+      assert.ok(await getApprovedSession(targetHeaders), "approval does not require signing in again");
       await mutateAdminUser(adminHeaders, {
         action: "ban",
         userId: target,
@@ -338,6 +350,8 @@ test(
         ).rowCount,
         0,
       );
+      const fresh = await context.internalAdapter.createUser({ name: "Guest fixture", email: `${crypto.randomUUID()}@example.invalid`, emailVerified: false });
+      assert.equal(fresh.role, "guest", "new OAuth users default to guests in the internal adapter");
     } finally {
       await client.query("rollback");
       client.release();

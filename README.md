@@ -46,6 +46,8 @@ Node.js 22.18+ is required for the native TypeScript test runner. The project ow
 
 Active administrators can open `/admin/users` from **Administration → User management**. The page supports paginated name/email search, role changes, bans/unbans, session revocation, and permanent account deletion. Account deletion also removes the user's owned tierlists and images. No local-password or account-creation flow is exposed; users continue to register through Discord.
 
+New Discord accounts receive the `guest` role. In User management, select **Approve user** to grant the `user` role, or **Revoke approval** to return an account to guest access. Existing accounts keep their access. Guests can sign in and view public content, but cannot read voice statistics, create/edit/delete tierlists, upload images, or request/manage collaboration. Server entry points re-read the authoritative session; write statements also recheck current approval, including for owners and previously approved editors. Approval changes apply to existing sessions without another login; the client refreshes session state every 30 seconds or on focus, and guests can use **Check access**.
+
 Every user-data query and management action checks an authoritative Better Auth session with cookie-cache bypass. A Better Auth before hook also checks direct admin API calls and rejects banned, non-admin, or impersonated sessions. The dashboard prevents self-demotion, self-ban, and self-deletion. Inputs are validated on the server, user DTOs contain no credentials or session tokens, and admin pages are request-rendered and excluded from search indexing.
 
 `npm run test:db` includes real Better Auth API security tests using signed, temporary sessions. Fixture accounts and all changes are rolled back; existing accounts are not modified.
@@ -56,7 +58,7 @@ The canonical logo is `public/brand/concept-logo.svg`. A 1024×1024 PNG for the 
 
 ## Public policies
 
-`/privacy` and `/terms` are public, require no sign-in, and are linked from the login screen. Add their full deployed HTTPS URLs to the Discord application's Privacy Policy and Terms of Service fields. Operator/contact details are centralized in `lib/site.ts`.
+`/privacy` and `/terms` are currently disabled. Their source is preserved as `page.tsx.disabled` in `app/(legal)/privacy/` and `app/(legal)/terms/`, and the login screen has no policy links. Rename them back to `page.tsx` and restore the login links to enable them again. Operator/contact details are centralized in `lib/site.ts`.
 
 The policies describe Discord OAuth (`identify` and `email`), voice connection statistics, public tierlists/images, collaboration, user administration, Vercel hosting, Neon storage, and data requests. Keep the notices aligned with the actual deployment when changing the service.
 

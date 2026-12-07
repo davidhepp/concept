@@ -11,6 +11,7 @@ export async function manageUserAction(input: unknown) {
     await mutateAdminUser(await headers(), input);
     revalidatePath("/admin/users");
     revalidatePath("/tierlists");
+    revalidatePath("/dashboard");
     return { success: true };
   } catch (error) {
     if (error instanceof AdminAccessError) return { error: error.message };

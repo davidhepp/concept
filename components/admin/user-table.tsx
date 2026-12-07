@@ -57,6 +57,7 @@ export function UserTable({
           )}
           {users.map((user) => {
             const admin = user.role.split(",").includes("admin");
+            const guest = !admin && !user.role.split(",").includes("user");
             const self = actorId === user.id;
             return (
               <TableRow key={user.id}>
@@ -75,12 +76,12 @@ export function UserTable({
                 </TableCell>
                 <TableCell>
                   <Badge variant={admin ? "default" : "secondary"}>
-                    {admin ? "Admin" : "User"}
+                    {admin ? "Admin" : guest ? "Guest" : "User"}
                   </Badge>
                 </TableCell>
                 <TableCell>
                   <Badge variant={user.banned ? "destructive" : "outline"}>
-                    {user.banned ? "Banned" : "Active"}
+                    {user.banned ? "Banned" : guest ? "Pending approval" : "Active"}
                   </Badge>
                   {user.banned && user.banReason && (
                     <p
@@ -111,6 +112,7 @@ export function UserTable({
                       <MoreHorizontal aria-hidden="true" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                      {guest && <DropdownMenuItem onClick={() => onAction({ user, action: "role", role: "user" })}>Approve user</DropdownMenuItem>}
                       <DropdownMenuItem
                         onClick={() =>
                           onAction({
@@ -122,6 +124,7 @@ export function UserTable({
                       >
                         {admin ? "Remove admin role" : "Make admin"}
                       </DropdownMenuItem>
+                      {!guest && <DropdownMenuItem onClick={() => onAction({ user, action: "role", role: "guest" })}>Revoke approval</DropdownMenuItem>}
                       <DropdownMenuItem
                         onClick={() =>
                           onAction({

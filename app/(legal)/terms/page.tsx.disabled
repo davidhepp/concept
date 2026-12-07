@@ -38,6 +38,12 @@ export default function TermsPage() {
       </PolicySection>
       <PolicySection title="2. Discord sign-in and eligibility">
         <p>
+          New accounts start as guests. An administrator must approve your
+          account before member features are available. Guest accounts have
+          the same feature access as signed-out visitors, and approval can be
+          revoked. Signing in does not guarantee approval.
+        </p>
+        <p>
           You must meet Discord&apos;s applicable minimum-age rules and obtain
           parental permission where legally required. Use only a Discord account
           you are entitled to use, and keep it secure. Tell us if you believe
@@ -108,7 +114,7 @@ export default function TermsPage() {
         <p>
           Concept provides Discord sign-in and a community voice-activity bot.
           The bot tracks time connected to voice and stage channels, including
-          muted, deafened, and AFK time, and supplies a ranking to signed-in
+          muted, deafened, and AFK time, and supplies a ranking to approved
           website users. It does not record audio or measure speaking time.
           Tracking starts when the bot connects; historical and uninterrupted
           tracking are not guaranteed.

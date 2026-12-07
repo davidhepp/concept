@@ -30,8 +30,10 @@ test(
   "database enforces author/admin permissions, image ownership, versions, and sorting",
   { skip: !process.env.DATABASE_URL },
   async () => {
+    const url = new URL(databaseUrl(process.env.DATABASE_URL));
+    url.hostname = url.hostname.replace("-pooler.", ".");
     const pool = new Pool({
-      connectionString: databaseUrl(process.env.DATABASE_URL),
+      connectionString: url.toString(),
       connectionTimeoutMillis: 10_000,
     });
     const client = await pool.connect();
@@ -51,7 +53,7 @@ test(
       const other = crypto.randomUUID();
       for (const id of [author, other]) {
         await client.query(
-          `insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt") values ($1, 'Temporary test user', $2, false, now(), now())`,
+          `insert into "user" (id, name, email, role, "emailVerified", "createdAt", "updatedAt") values ($1, 'Temporary test user', $2, 'user', false, now(), now())`,
           [id, `${id}@example.invalid`],
         );
       }
@@ -61,6 +63,17 @@ test(
         await import("../lib/tierlists/repository.ts");
       const shared = await createTierlist(author, "Shared test tierlist");
       const base = await getTierlist(shared);
+      await client.query('update "user" set role=$1 where id=$2', ["guest", author]);
+      assert.equal(await canManageTierlist(shared, author), false, "a guest owner cannot manage their existing boards");
+      assert.equal(await canEditTierlist(shared, author), false);
+      assert.equal(await deleteTierlist(shared, author), false);
+      assert.equal(await reviewEditAccess(shared, author, other, "approved"), false);
+      assert.equal(await addTierlistImage(shared, author, crypto.randomUUID(), Buffer.from("test")), false);
+      assert.equal(await saveTierlist(shared, author, { ...base, title: "Guest attempt" }), null);
+      await assert.rejects(createTierlist(author, "Guest attempt"), /approved account/);
+      await client.query('update "user" set role=$1 where id=$2', ["guest", other]);
+      assert.equal(await requestEditAccess(shared, other), false);
+      await client.query('update "user" set role=$1 where id=ANY($2::text[])', ["user", [author, other]]);
       assert.equal(await requestEditAccess(shared, other), true);
       assert.equal(
         await requestEditAccess(shared, other),

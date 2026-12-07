@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { getApprovedSession } from "@/lib/membership/session";
 import { CreateTierlistForm } from "@/components/tierlists/create-tierlist-form";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 async function NewTierlist() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getApprovedSession(await headers());
   if (!session) redirect("/login");
   return <CreateTierlistForm />;
 }

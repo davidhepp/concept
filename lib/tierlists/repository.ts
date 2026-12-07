@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { approvedActorCondition } from "@/lib/membership/policy";
 import { type Board, type TierlistInput, defaultBoard } from "./board";
 
 export type Tierlist = {
@@ -11,15 +12,15 @@ export type Tierlist = {
   version: number;
   updatedAt: string;
 };
-const managementCondition = `(author_id = $2 or exists (
+const managementCondition = `(${approvedActorCondition} and (author_id = $2 or exists (
   select 1 from "user" actor where actor.id = $2
     and 'admin' = any(string_to_array(coalesce(actor.role, ''), ','))
-))`;
+)))`;
 
-const editingCondition = `(${managementCondition} or exists (
+const editingCondition = `(${approvedActorCondition} and (${managementCondition} or exists (
   select 1 from tierlist_edit_access access
   where access.tierlist_id = tierlist.id and access.user_id = $2 and access.status = 'approved'
-))`;
+)))`;
 
 const columns = `t.id, t.author_id as "authorId", u.name as "authorName", t.title,
   t.description, t.board, t.version, t.updated_at::text as "updatedAt"`;
@@ -42,10 +43,11 @@ export async function createTierlist(
   title: string,
 ): Promise<string> {
   const id = crypto.randomUUID();
-  await db.query(
-    `insert into tierlist (id, author_id, title, board) values ($1, $2, $3, $4)`,
+  const result = await db.query(
+    `insert into tierlist (id, author_id, title, board) select $1, $2, $3, $4 where ${approvedActorCondition} returning id`,
     [id, authorId, title, JSON.stringify(defaultBoard())],
   );
+  if (!result.rowCount) throw new Error("An approved account is required to create tierlists.");
   return id;
 }
 export async function saveTierlist(
@@ -178,7 +180,7 @@ export async function getTierlistPermissions(id: string, userId: string) {
     requestStatus: "pending" | "approved" | "denied" | null;
   }>(
     `select ${managementCondition} as "canManage", ${editingCondition} as "canEdit",
-    (select status from tierlist_edit_access where tierlist_id = tierlist.id and user_id = $2) as "requestStatus"
+    case when ${approvedActorCondition} then (select status from tierlist_edit_access where tierlist_id = tierlist.id and user_id = $2) else null end as "requestStatus"
     from tierlist where id = $1`,
     [id, userId],
   );

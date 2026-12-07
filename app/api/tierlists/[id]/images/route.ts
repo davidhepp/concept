@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { getApprovedSession } from "@/lib/membership/session";
 import { addTierlistImage, canEditTierlist } from "@/lib/tierlists/repository";
 import { MAX_IMAGE_BYTES, normalizeImage } from "@/lib/tierlists/images";
 
@@ -16,10 +16,10 @@ export async function POST(
       { error: "Invalid request origin." },
       { status: 403 },
     );
-  const session = await auth.api.getSession({ headers: request.headers });
+  const session = await getApprovedSession(request.headers);
   if (!session)
     return NextResponse.json(
-      { error: "Sign in to upload images." },
+      { error: "An approved account is required to upload images." },
       { status: 401 },
     );
   const { id } = await params;

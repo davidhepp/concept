@@ -4,6 +4,7 @@ import Link from "next/link";
 import { LogIn, LogOut, MoreVertical } from "lucide-react";
 import { useLogin } from "@/hooks/use-login";
 import { useDiscordAccount } from "@/hooks/use-discord-account";
+import { isApprovedUser } from "@/lib/membership/policy";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -122,6 +123,7 @@ export function UserMenu() {
                   />
                 </DropdownMenuLabel>
               </DropdownMenuGroup>
+              {!isApprovedUser(session.user) && <p className="px-2 pb-2 text-xs text-muted-foreground">Guest · awaiting approval</p>}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 disabled={busy}

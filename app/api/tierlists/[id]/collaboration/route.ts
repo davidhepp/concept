@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { getApprovedSession } from "@/lib/membership/session";
 import { getTierlist } from "@/lib/tierlists/repository";
 import { getTierlistAccess } from "@/lib/tierlists/access";
 
@@ -17,7 +17,7 @@ export async function GET(
       { error: "Tierlist no longer exists." },
       { status: 404 },
     );
-  const session = await auth.api.getSession({ headers: request.headers });
+  const session = await getApprovedSession(request.headers);
   const access = await getTierlistAccess(id, session?.user.id);
   return NextResponse.json(
     { tierlist, access },

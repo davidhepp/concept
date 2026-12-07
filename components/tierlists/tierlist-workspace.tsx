@@ -10,6 +10,7 @@ import { BoardView } from "./board-view";
 import { TierlistEditor } from "./tierlist-editor";
 import { EditAccessDialog } from "./edit-access-dialog";
 import { RequestEditAccess } from "./request-edit-access";
+import { isApprovedUser } from "@/lib/membership/policy";
 
 export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
   const { data: session, isPending } = authClient.useSession();
@@ -20,16 +21,17 @@ export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
     savedTierlist.version >= tierlist.version
       ? savedTierlist
       : tierlist;
-  const collaboration = useTierlistCollaboration(initial, session?.user.id);
+  const approved = Boolean(session && isApprovedUser(session.user));
+  const collaboration = useTierlistCollaboration(initial, approved ? session?.user.id : undefined);
   const current = collaboration.tierlist;
   const canManage = Boolean(
-    session &&
+    session && approved &&
     (collaboration.access?.canManage ??
       (session.user.id === current.authorId ||
         session.user.role?.split(",").includes("admin"))),
   );
   const canEdit = Boolean(
-    session && (collaboration.access?.canEdit ?? canManage),
+    session && approved && (collaboration.access?.canEdit ?? canManage),
   );
   const accessDialog = canManage ? (
     <EditAccessDialog
@@ -87,7 +89,7 @@ export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
           ) : (
             <RequestEditAccess
               id={current.id}
-              signedIn={Boolean(session)}
+              signedIn={approved}
               requested={collaboration.access?.requestStatus === "pending"}
               loading={isPending || !collaboration.access}
               onChanged={collaboration.refresh}

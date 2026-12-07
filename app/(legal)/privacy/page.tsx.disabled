@@ -65,7 +65,7 @@ export default function PrivacyPage() {
             <strong className="text-foreground">
               Administration and support:
             </strong>{" "}
-            account roles, bans and reasons, session revocation, and information
+            account roles and approval status, bans and reasons, session revocation, and information
             you provide when contacting the operator.
           </li>
           <li>
@@ -132,9 +132,15 @@ export default function PrivacyPage() {
         </p>
         <p>
           Voice rankings, display names, avatars, and aggregate durations are
-          visible to signed-in Concept users. Discord IDs match tracked members
+          visible to approved Concept users. Discord IDs match tracked members
           to their website accounts; matching does not depend on names. Individual
           session timestamps and channel names are not displayed in the overview.
+        </p>
+        <p>
+          New Discord accounts have guest access until an administrator approves
+          them. Guests can browse public content but cannot access community
+          statistics or create, edit, upload, or request editing rights.
+          Administrators can approve accounts or revoke approval.
         </p>
         <p>
           Public content can be copied by visitors or retained by external

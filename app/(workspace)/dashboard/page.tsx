@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { getCurrentSession } from "@/lib/membership/session";
+import { isApprovedUser } from "@/lib/membership/policy";
+import { PendingApproval } from "@/components/auth/pending-approval";
 import { getVoiceOverview } from "@/lib/voice/repository";
 import { VoiceOverview } from "@/components/overview/voice-overview";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,13 +17,14 @@ export const metadata: Metadata = {
 };
 
 async function Activity() {
-  const session = await auth.api.getSession({ headers: await headers(), query: { disableCookieCache: true, disableRefresh: true } });
-  if (!session || session.user.banned) return (
+  const session = await getCurrentSession(await headers());
+  if (!session) return (
     <div className="rounded-lg border border-dashed p-8 text-center">
       <p className="mb-4 text-sm text-muted-foreground">Sign in to see community voice activity.</p>
       <Button nativeButton={false} render={<Link href="/login" />}>Sign in</Button>
     </div>
   );
+  if (!isApprovedUser(session.user)) return <PendingApproval />;
   return <VoiceOverview overview={await getVoiceOverview(session.user.id)} />;
 }
 

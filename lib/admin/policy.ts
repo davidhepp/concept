@@ -9,7 +9,7 @@ export const adminMutationSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("role"),
     userId: z.string().min(1).max(255),
-    role: z.enum(["user", "admin"]),
+    role: z.enum(["guest", "user", "admin"]),
   }),
   z.object({
     action: z.literal("ban"),

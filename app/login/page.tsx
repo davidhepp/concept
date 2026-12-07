@@ -22,23 +22,6 @@ export default function LoginPage() {
           <Brand />
         </Link>
         <LoginCard />
-        <p className="px-3 text-center text-xs leading-5 text-muted-foreground">
-          By continuing, you agree to our{" "}
-          <Link
-            href="/terms"
-            className="underline underline-offset-4 hover:text-foreground"
-          >
-            Terms of Service
-          </Link>{" "}
-          and acknowledge our{" "}
-          <Link
-            href="/privacy"
-            className="underline underline-offset-4 hover:text-foreground"
-          >
-            Privacy Policy
-          </Link>
-          .
-        </p>
         <Button
           nativeButton={false}
           variant="ghost"

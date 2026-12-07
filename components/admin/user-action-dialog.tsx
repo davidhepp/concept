@@ -22,7 +22,7 @@ import {
 export type UserAction = {
   user: AdminUser;
   action: AdminMutation["action"];
-  role?: "user" | "admin";
+  role?: "guest" | "user" | "admin";
 };
 
 export function UserActionDialog({
@@ -39,7 +39,7 @@ export function UserActionDialog({
   const { user, action, role } = selection;
   const title =
     action === "role"
-      ? `Change role to ${role}?`
+      ? role === "user" && user.role === "guest" ? "Approve user?" : `Change role to ${role}?`
       : action === "ban"
         ? "Ban user?"
         : action === "unban"
@@ -58,7 +58,9 @@ export function UserActionDialog({
             ? "They will be signed out on every device."
             : role === "admin"
               ? "Administrators can manage all users and tierlists."
-              : "This removes their administrator permissions.";
+              : role === "guest"
+                ? "They will have guest access only. Creating, editing, and viewing community statistics will be disabled."
+                : "They will have normal user access to Concept.";
 
   async function submit() {
     if (pending) return;

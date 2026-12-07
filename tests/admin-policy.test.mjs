@@ -1,5 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { isApprovedUser } from "../lib/membership/policy.ts";
+
+test("member features require an approved, active role", () => {
+  for (const role of [undefined, null, "", "guest", "superuser", "notadmin"]) {
+    assert.equal(isApprovedUser({ role }), false);
+  }
+  for (const role of ["user", "admin", "user,admin"]) {
+    assert.equal(isApprovedUser({ role }), true);
+    assert.equal(isApprovedUser({ role, banned: true }), false);
+  }
+  assert.equal(isApprovedUser(null), false);
+  assert.equal(isApprovedUser({ role: "user", banned: true, banExpires: new Date(500) }, 1000), true);
+});
 import {
   isActiveAdmin,
   adminMutationSchema,

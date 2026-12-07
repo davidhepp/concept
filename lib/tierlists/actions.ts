@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { getApprovedSession } from "@/lib/membership/session";
 import { tierlistInputSchema } from "./board";
 import {
   createTierlist,
@@ -12,8 +12,8 @@ import {
 } from "./repository";
 
 export async function createTierlistAction(title: unknown) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return { error: "Sign in to create a tierlist." };
+  const session = await getApprovedSession(await headers());
+  if (!session) return { error: "An administrator must approve your account before you can create tierlists." };
   const parsed = z
     .string()
     .trim()
@@ -31,8 +31,8 @@ export async function saveTierlistAction(
   input: unknown,
   base?: unknown,
 ) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return { error: "Sign in to save changes." };
+  const session = await getApprovedSession(await headers());
+  if (!session) return { error: "An approved account is required to save changes." };
   const parsedId = z.uuid().safeParse(id);
   const parsed = tierlistInputSchema.safeParse(input);
   if (!parsedId.success || !parsed.success)
@@ -54,8 +54,8 @@ export async function saveTierlistAction(
 }
 
 export async function deleteTierlistAction(id: unknown) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return { error: "Sign in to delete a tierlist." };
+  const session = await getApprovedSession(await headers());
+  if (!session) return { error: "An approved account is required to delete tierlists." };
   const parsedId = z.uuid().safeParse(id);
   if (!parsedId.success) return { error: "Tierlist not found." };
   const deleted = await deleteTierlist(parsedId.data, session.user.id);

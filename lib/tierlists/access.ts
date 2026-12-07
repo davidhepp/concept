@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { getTierlistPermissions } from "./repository";
+import { approvedActorCondition } from "@/lib/membership/policy";
 
 export type AccessEntry = {
   userId: string;
@@ -45,7 +46,7 @@ export async function requestEditAccess(
 ): Promise<boolean> {
   const result = await db.query(
     `insert into tierlist_edit_access (tierlist_id, user_id, status)
-    select id, $2, 'pending' from tierlist where id = $1 and author_id <> $2
+    select id, $2, 'pending' from tierlist where id = $1 and author_id <> $2 and ${approvedActorCondition}
     on conflict (tierlist_id, user_id) do update set status = 'pending', requested_at = now()
     where tierlist_edit_access.status = 'denied' returning user_id`,
     [id, userId],
@@ -55,7 +56,7 @@ export async function requestEditAccess(
     result.rowCount === 1 ||
     (
       await db.query(
-        `select 1 from tierlist_edit_access where tierlist_id = $1 and user_id = $2`,
+        `select 1 from tierlist_edit_access where tierlist_id = $1 and user_id = $2 and ${approvedActorCondition}`,
         [id, userId],
       )
     ).rowCount === 1
@@ -71,7 +72,7 @@ export async function reviewEditAccess(
   // Recheck management rights in the same statement that grants/revokes access.
   const result = await db.query(
     `update tierlist_edit_access set status = $4
-    where tierlist_id = $1 and user_id = $3 and exists (
+    where tierlist_id = $1 and user_id = $3 and ${approvedActorCondition} and exists (
       select 1 from tierlist t where t.id = $1 and (t.author_id = $2 or exists (
         select 1 from "user" actor where actor.id = $2 and 'admin' = any(string_to_array(coalesce(actor.role, ''), ','))
       ))

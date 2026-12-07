@@ -3,12 +3,12 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { getApprovedSession } from "@/lib/membership/session";
 import { requestEditAccess, reviewEditAccess } from "./access";
 
 export async function requestEditAccessAction(id: unknown) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return { error: "Sign in to request edit access." };
+  const session = await getApprovedSession(await headers());
+  if (!session) return { error: "An approved account is required to request edit access." };
   const parsed = z.uuid().safeParse(id);
   if (!parsed.success) return { error: "Tierlist not found." };
   if (!(await requestEditAccess(parsed.data, session.user.id)))
@@ -22,8 +22,8 @@ export async function reviewEditAccessAction(
   userId: unknown,
   status: unknown,
 ) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return { error: "Sign in to manage access." };
+  const session = await getApprovedSession(await headers());
+  if (!session) return { error: "An approved account is required to manage edit access." };
   const parsed = z
     .object({
       id: z.uuid(),

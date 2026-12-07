@@ -12,6 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { DiscordButton } from "./discord-button";
+import { isApprovedUser } from "@/lib/membership/policy";
 
 export function LoginCard() {
   const { session, isPending, sessionError, busy, error, signIn, signOut } =
@@ -26,13 +27,13 @@ export function LoginCard() {
       <CardHeader className="gap-2 text-center">
         <CardTitle>
           <h1 id="login-title" className="text-xl font-semibold tracking-tight">
-            {session ? "Signed in" : "Sign in to Concept"}
+            {session ? isApprovedUser(session.user) ? "Signed in" : "Awaiting approval" : "Sign in to Concept"}
           </h1>
         </CardTitle>
         <CardDescription className="text-sm">
           {session
-            ? session.user.name
-            : "Use your Discord account to continue."}
+            ? isApprovedUser(session.user) ? session.user.name : "An administrator needs to approve your account."
+            : "Continue with Discord. New accounts require admin approval."}
         </CardDescription>
       </CardHeader>
       <CardContent>
