@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import type { Tierlist } from "@/lib/tierlists/repository";
 import { useTierlistCollaboration } from "@/hooks/use-tierlist-collaboration";
@@ -13,6 +13,9 @@ import { isApprovedUser } from "@/lib/membership/policy";
 export function TierlistWorkspace({ tierlist }: { tierlist: Tierlist }) {
   const { data: session, isPending } = authClient.useSession();
   const [editingAs, setEditingAs] = useState<string | null>(null);
+  // Cache Components hides routes with Activity instead of unmounting them.
+  // Reset transient edit mode when this route is hidden as well as on unmount.
+  useLayoutEffect(() => () => setEditingAs(null), []);
   const [savedTierlist, setSavedTierlist] = useState<Tierlist | null>(null);
   const initial =
     savedTierlist?.id === tierlist.id &&

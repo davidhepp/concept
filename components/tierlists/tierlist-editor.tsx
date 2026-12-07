@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BoardEditor } from "./board-editor";
 import { ImageUpload } from "./image-upload";
+import { ExitEditModeButton } from "./exit-edit-mode-button";
 
 export function TierlistEditor({
   tierlist,
@@ -39,9 +40,7 @@ export function TierlistEditor({
                 ? "Unsaved changes"
                 : editor.message}
           </span>
-          <Button variant="outline" disabled={busy} onClick={onClose}>
-            {editor.dirty ? "Discard changes" : "View tierlist"}
-          </Button>
+          <ExitEditModeButton dirty={editor.dirty} disabled={busy} onExit={onClose} />
           <Button
             size="lg"
             onClick={async () => {
