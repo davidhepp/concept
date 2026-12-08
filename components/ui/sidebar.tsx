@@ -162,7 +162,10 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const { state, openMobile, setOpenMobile } = useSidebar()
+  // Hydrate this responsive branch with its own server snapshot. The provider
+  // can update before a streamed sidebar boundary finishes hydrating.
+  const isMobile = useIsMobile()
 
   if (collapsible === "none") {
     return (

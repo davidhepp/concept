@@ -2,6 +2,7 @@ import { Client, Events, GatewayIntentBits } from "discord.js";
 import pg from "pg";
 import { VoiceStore } from "./store.mjs";
 import { voiceMember, voiceSnapshot } from "./snapshot.mjs";
+import { presenceSnapshot, savePresence } from "./presence.mjs";
 
 let guildId;
 if (!process.env.DISCORD_BOT_TOKEN || !process.env.DATABASE_URL) {
@@ -41,11 +42,13 @@ function snapshot(reset) {
   const guild = discord.guilds.cache.get(guildId);
   if (!guild || !guild.available) throw new Error("Configured guild is not available. Install the bot there first.");
   const members = voiceSnapshot(guild).filter((member) => !excludedUsers.has(member.userId));
+  const presence = presenceSnapshot(guild, members);
   const at = new Date();
   enqueue(async () => {
     const config = await database.query("SELECT discord_guild_id FROM platform_settings WHERE id=true");
     if (config.rows[0]?.discord_guild_id !== guildId) throw new Error("Configured guild changed; restarting tracker.");
     await store.reconcile(members, at, reset);
+    await savePresence(database, guildId, presence, at);
   });
 }
 function ready() {
@@ -79,8 +82,11 @@ discord.on(Events.VoiceStateUpdate, (_oldState, state) => {
   if (!connected || stopping || state.guild.id !== guildId || state.member?.user.bot || excludedUsers.has(state.id)) return;
   const member = voiceMember(state);
   const at = new Date();
-  enqueue(() => store.change(member, state.id, at));
+  const presence = presenceSnapshot(state.guild, voiceSnapshot(state.guild).filter((entry) => !excludedUsers.has(entry.userId)));
+  enqueue(async () => { await store.change(member, state.id, at); await savePresence(database, guildId, presence, at); });
 });
+discord.on(Events.ChannelUpdate, (_old, channel) => { if (connected && channel.guild?.id === guildId) snapshot(false); });
+discord.on(Events.GuildRoleUpdate, (_old, role) => { if (connected && role.guild.id === guildId) snapshot(false); });
 discord.on(Events.Error, fatal);
 discord.on(Events.ShardError, fatal);
 database.on("error", fatal);

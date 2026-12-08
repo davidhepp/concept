@@ -135,6 +135,10 @@ export default function PrivacyPage() {
           visible to approved Concept users. Discord IDs match tracked members
           to their website accounts; matching does not depend on names. Individual
           session timestamps and channel names are not displayed in the overview.
+          The Wheel tool can load the current people in occupied voice channels
+          for approved, verified server members who can view those channels.
+          Current occupancy and channel permissions are cached by the bot; custom
+          wheel entries and spin results stay in the browser and are not published.
         </p>
         <p>
           New Discord accounts have guest access until an administrator approves

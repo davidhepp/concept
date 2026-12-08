@@ -9,12 +9,13 @@ A collection of tools for a Discord community. Sign in with Discord to create co
 - `/tierlists/new` — create a tierlist (sign-in required).
 - `/tierlists/[id]` — view a tierlist or enter edit mode when authorized.
 - `/login` — Discord sign-in.
+- `/wheel` — public custom wheel; importing Discord voice-channel members requires an approved signed-in account.
 
 Previous `/dashboard/new` and `/dashboard/[id]` links redirect to their `/tierlists` equivalents.
 
 ## Adding another tool
 
-New features require an approved `user` or `admin` by default, using `getApprovedSession` on the server. Login alone is not sufficient for guests. Make a route or API public only when explicitly requested; tierlist browsing and image viewing are existing public exceptions.
+New features require an approved `user` or `admin` by default, using `getApprovedSession` on the server. Login alone is not sufficient for guests. Make a route or API public only when explicitly requested; tierlist browsing/image viewing and the custom wheel are existing public exceptions. Discord voice-member import stays protected.
 
 1. Add its pages under `app/(workspace)/<tool>/`. The route group provides the shared sidebar, header, and account controls without adding a URL segment.
 2. Register the tool's title, description, route, and Lucide icon in `lib/tools.ts`. The sidebar and active section header use this registry.
@@ -71,6 +72,14 @@ The canonical logo is `public/brand/concept-logo.svg`. A 1024×1024 PNG for the 
 `/privacy` and `/terms` are currently disabled. Their source is preserved as `page.tsx.disabled` in `app/(legal)/privacy/` and `app/(legal)/terms/`, and the login screen has no policy links. Rename them back to `page.tsx` and restore the login links to enable them again. Operator/contact details are centralized in `lib/site.ts`.
 
 The policies describe Discord OAuth (`identify`, `email`, and `guilds.members.read`), voice connection statistics, public tierlists/images, collaboration, user administration, Vercel hosting, Neon storage, and data requests. Keep the notices aligned with the actual deployment when changing the service.
+
+## Wheel
+
+The public `/wheel` page accepts up to 100 entries, one per line. Each entry gets an equal-size slice and an equal chance, including repeated labels as separate entries. Spins use Web Crypto with rejection sampling to avoid modulo bias, then animate to an interior point of the selected slice. Reduced-motion preferences are respected. Entries cannot change during a spin, and navigation cancels an unfinished animation. Entries/results stay in the current browser UI and are not published or saved to the server.
+
+Approved members can select **Voice channel**, refresh the occupied channel list, and choose **Use channel members**. The protected API rechecks Discord membership and channel visibility (including permission overwrites) before disclosing names. Empty channels, non-members, guests, signed-out requests, and stale/offline presence are excluded. Imported people remain fixed until explicitly re-imported or edited; live joins/leaves do not change a running wheel. Bot accounts and members excluded from tracking are omitted. Imported Discord entries/results are hidden if the account signs out, loses approval, or changes users.
+
+The bot publishes a current presence snapshot on voice events and checkpoints, using its existing guild/voice-state intents. Snapshots contain occupied channels, participants, and the permission metadata needed for filtering; the API exposes only the caller's visible channels and their members. The bot uses its restricted database role; no bot credentials are needed on the website. `node --test tests/wheel.test.mjs` verifies unbiased selection, landing geometry, channel permissions, and presence shaping. The existing database security tests cover voice-import authorization and stale/hidden/empty-channel filtering.
 
 ## Voice activity
 

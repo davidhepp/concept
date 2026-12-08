@@ -3,6 +3,7 @@ import {
   ListOrdered,
   Users,
   Settings,
+  CircleDot,
   type LucideIcon,
 } from "lucide-react";
 
@@ -16,6 +17,7 @@ export type ToolDefinition = {
 
 // Register tools here to keep sidebar navigation in one place.
 export const tools: ToolDefinition[] = [
+  { id: "wheel", title: "Wheel", description: "Spin a custom wheel or choose from a voice channel.", href: "/wheel", icon: CircleDot },
   {
     id: "tierlists",
     title: "Tierlists",

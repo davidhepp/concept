@@ -73,9 +73,11 @@ test(
     const vipDiscordId = "900000000000000456";
     let remoteRoles = [];
     let discordAvailable = true;
+    let isGuildMember = true;
     globalThis.fetch = async (input, options) => {
       if (String(input).startsWith("https://discord.com/api/v10/users/@me/guilds/")) {
         if (!discordAvailable) return new Response("", { status: 503 });
+        if (!isGuildMember) return new Response("", { status: 404 });
         const token = new Headers(options?.headers).get("authorization");
         const id = token === "Bearer vip-fixture-token" ? vipDiscordId : "900000000000000123";
         return Response.json({ user: { id }, roles: token === "Bearer vip-fixture-token" ? remoteRoles : [] });
@@ -93,6 +95,7 @@ test(
       const context = await auth.$context;
       const { getAdminPlatformSettings, savePlatformSettings } = await import("../lib/platform/service.ts");
       const { syncDiscordMembership } = await import("../lib/membership/sync.ts");
+      const { getWheelVoiceChannels } = await import("../lib/wheel/repository.ts");
       const actor = crypto.randomUUID(),
         member = crypto.randomUUID(),
         target = crypto.randomUUID();
@@ -370,7 +373,7 @@ test(
       const config = await getAdminPlatformSettings(adminHeaders);
       await assert.rejects(getAdminPlatformSettings(memberHeaders), denied(403));
       await assert.rejects(savePlatformSettings(memberHeaders, config), denied(403));
-      const savedConfig = await savePlatformSettings(adminHeaders, { ...config, roles: [{ roleId: "900000000000000789", label: "VIP", autoApprove: true, showBadge: true }] });
+      const savedConfig = await savePlatformSettings(adminHeaders, { ...config, guildId: "900000000000000999", roles: [{ roleId: "900000000000000789", label: "VIP", autoApprove: true, showBadge: true }] });
       await assert.rejects(savePlatformSettings(adminHeaders, config), denied(400), "stale settings cannot overwrite another admin's changes");
       remoteRoles = ["900000000000000789"];
       const vip = await context.internalAdapter.createUser({ name: "VIP fixture", email: `${crypto.randomUUID()}@example.invalid`, emailVerified: false });
@@ -379,6 +382,31 @@ test(
       await context.internalAdapter.createSession(vip.id);
       assert.equal((await client.query('SELECT role FROM "user" WHERE id=$1', [vip.id])).rows[0].role, "user", "VIP is approved before a login session is issued");
       assert.deepEqual((await syncDiscordMembership(vip.id)).badges, ["VIP"]);
+      const vipHeaders = await sessionFor(vip.id);
+      await assert.rejects(getWheelVoiceChannels(new Headers()), denied(403));
+      await assert.rejects(getWheelVoiceChannels(await sessionFor(fresh.id)), denied(403), "guests cannot import voice members");
+      const voiceSnapshot = {
+        ownerId: "owner", roles: [{ id: savedConfig.guildId, permissions: "1024" }],
+        channels: [
+          { id: "visible", name: "General", members: [{ id: vipDiscordId, name: "VIP fixture", avatar: null }], overwrites: [] },
+          { id: "hidden", name: "Private", members: [{ id: "other", name: "Hidden fixture", avatar: null }], overwrites: [{ id: savedConfig.guildId, type: 0, allow: "0", deny: "1024" }] },
+          { id: "empty", name: "Empty", members: [], overwrites: [] },
+        ],
+      };
+      await client.query("INSERT INTO voice_tracker(guild_id,connected,last_seen_at) VALUES($1,true,now())", [savedConfig.guildId]);
+      await client.query("INSERT INTO voice_presence(guild_id,snapshot,updated_at) VALUES($1,$2,now())", [savedConfig.guildId,JSON.stringify(voiceSnapshot)]);
+      const wheelChannels = await getWheelVoiceChannels(vipHeaders);
+      assert.deepEqual(wheelChannels.channels.map((channel) => channel.id), ["visible"], "only occupied, visible channels are disclosed");
+      assert.equal(wheelChannels.channels[0].members[0].label,"VIP fixture");
+      assert.equal("overwrites" in wheelChannels.channels[0],false);
+      await client.query("UPDATE voice_presence SET updated_at=now()-interval '2 minutes' WHERE guild_id=$1",[savedConfig.guildId]);
+      await assert.rejects(getWheelVoiceChannels(vipHeaders),denied(503),"stale presence is never offered as current");
+      await client.query("UPDATE voice_presence SET updated_at=now() WHERE guild_id=$1",[savedConfig.guildId]);
+      await client.query("UPDATE discord_membership SET is_member=false WHERE user_id=$1",[vip.id]);
+      isGuildMember = false;
+      await assert.rejects(getWheelVoiceChannels(vipHeaders),denied(403),"approved users outside the server cannot import its members");
+      isGuildMember = true;
+      await client.query("UPDATE discord_membership SET is_member=true WHERE user_id=$1",[vip.id]);
       await mutateAdminUser(adminHeaders, { action: "role", userId: vip.id, role: "guest" });
       await syncDiscordMembership(vip.id, true);
       assert.equal((await client.query('SELECT role FROM "user" WHERE id=$1', [vip.id])).rows[0].role, "guest", "explicit admin revocation beats automatic approval");

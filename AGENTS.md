@@ -42,5 +42,6 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - Never start the development server; the project owner runs it.
 - New features are private by default: require an authoritative session and an active approved `user` or `admin` via `getApprovedSession`. A signed-in `guest` is not approved.
 - Make features public only when the owner explicitly requests an exception. Public tierlist browsing and image viewing are existing exceptions; tierlist mutations still require approval and ownership/editor/admin permissions.
+- The custom Wheel page is another explicit public exception. Importing Discord voice-channel members still requires an approved signed-in account, verified guild membership, and channel visibility checks.
 - Keep Discord server and role/badge rules in the platform configuration tables. Do not hard-code deployment-specific IDs in new feature code. Admin configuration must use fresh server-side admin checks.
 - Use shadcn components where available and keep feature UI and server/domain logic separated.
