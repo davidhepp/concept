@@ -2,6 +2,7 @@ import {
   LayoutDashboard,
   ListOrdered,
   Users,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
 
@@ -35,13 +36,15 @@ export const adminNavigation = {
   href: "/admin/users",
   icon: Users,
 };
+export const platformNavigation = { title: "Platform settings", href: "/admin/settings", icon: Settings };
+export const adminNavigations = [adminNavigation, platformNavigation];
 
 export function isNavigationActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function getWorkspaceTitle(pathname: string) {
-  if (isNavigationActive(pathname, "/admin")) return adminNavigation.title;
+  if (isNavigationActive(pathname, "/admin")) return adminNavigations.find((item) => isNavigationActive(pathname,item.href))?.title ?? "Administration";
   return (
     tools.find((tool) => isNavigationActive(pathname, tool.href))?.title ??
     overviewNavigation.title

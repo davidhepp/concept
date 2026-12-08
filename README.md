@@ -14,6 +14,8 @@ Previous `/dashboard/new` and `/dashboard/[id]` links redirect to their `/tierli
 
 ## Adding another tool
 
+New features require an approved `user` or `admin` by default, using `getApprovedSession` on the server. Login alone is not sufficient for guests. Make a route or API public only when explicitly requested; tierlist browsing and image viewing are existing public exceptions.
+
 1. Add its pages under `app/(workspace)/<tool>/`. The route group provides the shared sidebar, header, and account controls without adding a URL segment.
 2. Register the tool's title, description, route, and Lucide icon in `lib/tools.ts`. The sidebar and active section header use this registry.
 3. Keep feature components in `components/<tool>/` and server/data logic in `lib/<tool>/`. Reserve `components/shell/` for the shared layout and `components/ui/` for shadcn primitives.
@@ -48,6 +50,14 @@ Active administrators can open `/admin/users` from **Administration → User man
 
 New Discord accounts receive the `guest` role. In User management, select **Approve user** to grant the `user` role, or **Revoke approval** to return an account to guest access. Existing accounts keep their access. Guests can sign in and view public content, but cannot read voice statistics, create/edit/delete tierlists, upload images, or request/manage collaboration. Server entry points re-read the authoritative session; write statements also recheck current approval, including for owners and previously approved editors. Approval changes apply to existing sessions without another login; the client refreshes session state every 30 seconds or on focus, and guests can use **Check access**.
 
+## Platform configuration and Discord roles
+
+Administrators can open `/admin/settings` to change the Discord server and add role rules. Each rule has a Discord role ID, badge label, automatic-approval switch, and sidebar-badge switch. The database migration seeds the existing server `605325191991656470` and VIP role `696045006062092388`, with automatic approval and the VIP badge enabled. Configuration reads and writes require an authoritative active admin; saves use version checks to prevent overwriting another admin's changes.
+
+Role verification uses the user's Discord OAuth token with `guilds.members.read`, in addition to `identify` and `email`. Existing users must sign in again once to authorize this scope. Better Auth refreshes/decrypts provider tokens; no bot token is copied to the website, no privileged gateway intent is added, and provider credentials are never sent through the membership endpoint. Membership is checked before session creation and on protected requests, cached for five minutes (one minute for failed checks), and invalidated by configuration changes. Sidebar badges refresh periodically and on focus. Unavailable Discord checks fail closed for automatic approval and badges. Bans and explicit admin approval revocations take priority; removing a Discord role or rule removes its badge after refresh but does not revoke a previously granted ordinary user role.
+
+This is one configurable community per deployment, not simultaneous multi-tenant hosting. Install the bot in the new server before changing it, and replace the role rules with that server's IDs. Historical voice data remains keyed to the original server. The bot reads the server from the database, checks for a change at each checkpoint, and restarts automatically to connect to the newly configured guild. The restricted bot login can read platform settings but cannot write them or access auth tables.
+
 Every user-data query and management action checks an authoritative Better Auth session with cookie-cache bypass. A Better Auth before hook also checks direct admin API calls and rejects banned, non-admin, or impersonated sessions. The dashboard prevents self-demotion, self-ban, and self-deletion. Inputs are validated on the server, user DTOs contain no credentials or session tokens, and admin pages are request-rendered and excluded from search indexing.
 
 `npm run test:db` includes real Better Auth API security tests using signed, temporary sessions. Fixture accounts and all changes are rolled back; existing accounts are not modified.
@@ -60,12 +70,12 @@ The canonical logo is `public/brand/concept-logo.svg`. A 1024×1024 PNG for the 
 
 `/privacy` and `/terms` are currently disabled. Their source is preserved as `page.tsx.disabled` in `app/(legal)/privacy/` and `app/(legal)/terms/`, and the login screen has no policy links. Rename them back to `page.tsx` and restore the login links to enable them again. Operator/contact details are centralized in `lib/site.ts`.
 
-The policies describe Discord OAuth (`identify` and `email`), voice connection statistics, public tierlists/images, collaboration, user administration, Vercel hosting, Neon storage, and data requests. Keep the notices aligned with the actual deployment when changing the service.
+The policies describe Discord OAuth (`identify`, `email`, and `guilds.members.read`), voice connection statistics, public tierlists/images, collaboration, user administration, Vercel hosting, Neon storage, and data requests. Keep the notices aligned with the actual deployment when changing the service.
 
 ## Voice activity
 
 The overview replaces the old tool cards with a shadcn bar chart, a top-20 ranking, and community/personal statistics with Day (24 hours), Month (30 days), Year (365 days), and All time views. Tracked Discord IDs are joined to Better Auth's Discord accounts, using account names/avatars when linked and highlighting the signed-in user. The personal ranking remains available outside the top 20. Unregistered server members can be tracked but are not given empty website accounts.
 
-The separate Docker bot runs on the existing SSH host, with no Render costs or inbound ports. See [bot/README.md](bot/README.md) for deployment, restart behavior, retention, and secret setup. The bot uses a restricted database login and only guild/voice-state intents. Apply migrations before deploying the website. `DISCORD_GUILD_ID` defaults to the associated server (`605325191991656470`) on the website; the bot receives it from its server environment.
+The separate Docker bot runs on the existing SSH host, with no Render costs or inbound ports. See [bot/README.md](bot/README.md) for deployment, restart behavior, retention, and secret setup. The bot uses a restricted database login and only guild/voice-state intents. Apply migrations before deploying the website. Both the website and bot read the configured Discord server from `platform_settings`.
 
 Verify session transitions and account matching using `node --env-file-if-exists=.env --test tests/voice.integration.test.mjs`. The test uses temporary tables and changes no real users or sessions.

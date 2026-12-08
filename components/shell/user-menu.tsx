@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { LogIn, LogOut, MoreVertical } from "lucide-react";
 import { useLogin } from "@/hooks/use-login";
-import { useDiscordAccount } from "@/hooks/use-discord-account";
+import { useAccountMembership } from "@/hooks/use-account-membership";
+import { Badge } from "@/components/ui/badge";
 import { isApprovedUser } from "@/lib/membership/policy";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,10 +28,12 @@ function AccountIdentity({
   name,
   image,
   discordId,
+  badges = [],
 }: {
   name: string;
   image?: string | null;
   discordId?: string;
+  badges?: string[];
 }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -41,7 +44,7 @@ function AccountIdentity({
         </AvatarFallback>
       </Avatar>
       <div className="grid min-w-0 flex-1 gap-0.5 text-left leading-tight">
-        <span className="truncate text-[13px] font-medium">{name}</span>
+        <div className="flex min-w-0 items-center gap-1.5"><span className="truncate text-[13px] font-medium">{name}</span>{badges.map((badge) => <Badge key={badge} variant="outline" className="shrink-0 px-1.5 py-0 text-[10px]">{badge}</Badge>)}</div>
         {discordId && <span
           className="truncate text-[11px] text-muted-foreground"
           title={discordId}
@@ -55,7 +58,7 @@ function AccountIdentity({
 
 export function UserMenu() {
   const { session, isPending, sessionError, signOut, busy, error } = useLogin();
-  const { discordId, loading } = useDiscordAccount(session?.user.id);
+  const { discordId, badges, loading } = useAccountMembership(session?.user.id, session?.user.role);
   const { isMobile, setOpenMobile } = useSidebar();
   if (isPending)
     return (
@@ -101,6 +104,7 @@ export function UserMenu() {
               <AccountIdentity
                 name={session.user.name}
                 image={session.user.image}
+                badges={badges}
               />
               <MoreVertical
                 aria-hidden="true"
@@ -119,6 +123,7 @@ export function UserMenu() {
                     name={session.user.name}
                     image={session.user.image}
                     discordId={idLabel}
+                    badges={badges}
                   />
                 </DropdownMenuLabel>
               </DropdownMenuGroup>

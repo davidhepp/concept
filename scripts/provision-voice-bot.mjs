@@ -20,7 +20,7 @@ try {
   await pool.query("GRANT SELECT, INSERT, UPDATE, DELETE ON voice_participant, voice_session, voice_tracker TO concept_voice_bot");
   url.username = "concept_voice_bot";
   url.password = password;
-  const env = `DATABASE_URL=${url.toString()}\nDISCORD_GUILD_ID=605325191991656470\n`;
+  const env = `DATABASE_URL=${url.toString()}\n`;
   const result = spawnSync("ssh", ["-o", "BatchMode=yes", target,
     "umask 077; cat > /home/david/concept-bot/runtime.env; chmod 600 /home/david/concept-bot/runtime.env"],
     { input: env, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });

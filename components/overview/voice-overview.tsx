@@ -2,7 +2,7 @@
 
 import { useEffect, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Clock3, Headphones, User } from "lucide-react";
+import { Headphones, User } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -44,11 +44,6 @@ export function VoiceOverview({ overview }: { overview: Overview }) {
     return () => clearInterval(timer);
   }, [router, pending]);
   const metrics = [
-    {
-      label: "Total time in voice",
-      value: formatVoiceTime(overview.totalSeconds),
-      icon: Clock3,
-    },
     { label: "In voice now", value: overview.online, icon: Headphones },
     {
       label: overview.you
@@ -65,7 +60,7 @@ export function VoiceOverview({ overview }: { overview: Overview }) {
         <VoicePeriodSwitcher period={overview.period} pending={pending} onChange={changePeriod} />
       </div>
       <div className={`space-y-6 transition-opacity ${pending ? "opacity-50" : ""}`}>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         {metrics.map((metric) => (
           <Card key={metric.label}>
             <CardHeader className="flex items-center justify-between">

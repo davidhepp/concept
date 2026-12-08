@@ -69,6 +69,19 @@ test(
       connect: async () => connection,
       end: async () => {},
     };
+    const originalFetch = globalThis.fetch;
+    const vipDiscordId = "900000000000000456";
+    let remoteRoles = [];
+    let discordAvailable = true;
+    globalThis.fetch = async (input, options) => {
+      if (String(input).startsWith("https://discord.com/api/v10/users/@me/guilds/")) {
+        if (!discordAvailable) return new Response("", { status: 503 });
+        const token = new Headers(options?.headers).get("authorization");
+        const id = token === "Bearer vip-fixture-token" ? vipDiscordId : "900000000000000123";
+        return Response.json({ user: { id }, roles: token === "Bearer vip-fixture-token" ? remoteRoles : [] });
+      }
+      return originalFetch(input, options);
+    };
     try {
       await client.query("begin");
       const { auth } = await import("../lib/auth.ts");
@@ -78,6 +91,8 @@ test(
         await import("../lib/admin/service.ts");
       const { defaultBoard } = await import("../lib/tierlists/board.ts");
       const context = await auth.$context;
+      const { getAdminPlatformSettings, savePlatformSettings } = await import("../lib/platform/service.ts");
+      const { syncDiscordMembership } = await import("../lib/membership/sync.ts");
       const actor = crypto.randomUUID(),
         member = crypto.randomUUID(),
         target = crypto.randomUUID();
@@ -352,7 +367,37 @@ test(
       );
       const fresh = await context.internalAdapter.createUser({ name: "Guest fixture", email: `${crypto.randomUUID()}@example.invalid`, emailVerified: false });
       assert.equal(fresh.role, "guest", "new OAuth users default to guests in the internal adapter");
+      const config = await getAdminPlatformSettings(adminHeaders);
+      await assert.rejects(getAdminPlatformSettings(memberHeaders), denied(403));
+      await assert.rejects(savePlatformSettings(memberHeaders, config), denied(403));
+      const savedConfig = await savePlatformSettings(adminHeaders, { ...config, roles: [{ roleId: "900000000000000789", label: "VIP", autoApprove: true, showBadge: true }] });
+      await assert.rejects(savePlatformSettings(adminHeaders, config), denied(400), "stale settings cannot overwrite another admin's changes");
+      remoteRoles = ["900000000000000789"];
+      const vip = await context.internalAdapter.createUser({ name: "VIP fixture", email: `${crypto.randomUUID()}@example.invalid`, emailVerified: false });
+      await client.query(`INSERT INTO account(id,"accountId","providerId","userId","accessToken",scope,"createdAt","updatedAt")
+        VALUES($1,$2,'discord',$3,'vip-fixture-token','identify email guilds.members.read',now(),now())`, [crypto.randomUUID(),vipDiscordId,vip.id]);
+      await context.internalAdapter.createSession(vip.id);
+      assert.equal((await client.query('SELECT role FROM "user" WHERE id=$1', [vip.id])).rows[0].role, "user", "VIP is approved before a login session is issued");
+      assert.deepEqual((await syncDiscordMembership(vip.id)).badges, ["VIP"]);
+      await mutateAdminUser(adminHeaders, { action: "role", userId: vip.id, role: "guest" });
+      await syncDiscordMembership(vip.id, true);
+      assert.equal((await client.query('SELECT role FROM "user" WHERE id=$1', [vip.id])).rows[0].role, "guest", "explicit admin revocation beats automatic approval");
+      await client.query('UPDATE "user" SET auto_approval_disabled=false,banned=true WHERE id=$1', [vip.id]);
+      await syncDiscordMembership(vip.id, true);
+      assert.equal((await client.query('SELECT role FROM "user" WHERE id=$1', [vip.id])).rows[0].role, "guest", "VIP never bypasses bans");
+      await client.query('UPDATE "user" SET banned=false WHERE id=$1', [vip.id]);
+      discordAvailable = false;
+      assert.deepEqual((await syncDiscordMembership(vip.id, true)).badges, []);
+      assert.equal((await client.query('SELECT role FROM "user" WHERE id=$1', [vip.id])).rows[0].role, "guest", "Discord outages never grant approval");
+      discordAvailable = true;
+      remoteRoles = [];
+      assert.deepEqual((await syncDiscordMembership(vip.id, true)).badges, [], "removed Discord roles remove badges");
+      const otherGuild = savedConfig.guildId === "900000000000000999" ? "900000000000000998" : "900000000000000999";
+      const switched = await savePlatformSettings(adminHeaders, { ...savedConfig, guildId: otherGuild });
+      assert.equal((await getAdminPlatformSettings(adminHeaders)).guildId, otherGuild);
+      assert.equal(switched.version, savedConfig.version + 1);
     } finally {
+      globalThis.fetch = originalFetch;
       await client.query("rollback");
       client.release();
       await pool.end();

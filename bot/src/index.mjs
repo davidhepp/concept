@@ -3,8 +3,7 @@ import pg from "pg";
 import { VoiceStore } from "./store.mjs";
 import { voiceMember, voiceSnapshot } from "./snapshot.mjs";
 
-const guildId = process.env.DISCORD_GUILD_ID;
-if (!guildId || !/^\d{17,20}$/.test(guildId)) throw new Error("Set DISCORD_GUILD_ID.");
+let guildId;
 if (!process.env.DISCORD_BOT_TOKEN || !process.env.DATABASE_URL) {
   throw new Error("Set DISCORD_BOT_TOKEN and DATABASE_URL.");
 }
@@ -16,7 +15,7 @@ if (url.hostname.includes("-pooler.")) throw new Error("The bot requires a direc
 const database = new pg.Client({ connectionString: url.toString(), connectionTimeoutMillis: 15_000, query_timeout: 20_000, keepAlive: true });
 const discord = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates] });
 const excludedUsers = new Set((process.env.EXCLUDED_DISCORD_USER_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean));
-const store = new VoiceStore(database, guildId);
+let store;
 let queue = Promise.resolve();
 let connected = false;
 let stopping = false;
@@ -43,7 +42,11 @@ function snapshot(reset) {
   if (!guild || !guild.available) throw new Error("Configured guild is not available. Install the bot there first.");
   const members = voiceSnapshot(guild).filter((member) => !excludedUsers.has(member.userId));
   const at = new Date();
-  enqueue(() => store.reconcile(members, at, reset));
+  enqueue(async () => {
+    const config = await database.query("SELECT discord_guild_id FROM platform_settings WHERE id=true");
+    if (config.rows[0]?.discord_guild_id !== guildId) throw new Error("Configured guild changed; restarting tracker.");
+    await store.reconcile(members, at, reset);
+  });
 }
 function ready() {
   try {
@@ -96,6 +99,10 @@ process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);
 try {
   await database.connect();
+  const settings = await database.query("SELECT discord_guild_id FROM platform_settings WHERE id=true");
+  guildId = settings.rows[0]?.discord_guild_id;
+  if (!guildId || !/^\d{17,20}$/.test(guildId)) throw new Error("Configure the Discord server in Platform settings.");
+  store = new VoiceStore(database, guildId);
   const lock = await database.query("SELECT pg_try_advisory_lock(816320402, hashtext($1)) AS acquired", [guildId]);
   if (!lock.rows[0].acquired) throw new Error("Another tracker already owns this guild.");
   await store.disconnect(new Date());

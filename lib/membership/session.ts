@@ -1,9 +1,14 @@
 import "server-only";
 import { auth } from "@/lib/auth";
 import { isApprovedUser } from "./policy";
+import { syncDiscordMembership } from "./sync";
 
-export function getCurrentSession(headers: Headers) {
-  return auth.api.getSession({ headers, query: { disableCookieCache: true, disableRefresh: true } });
+export async function getCurrentSession(headers: Headers) {
+  const options = { headers, query: { disableCookieCache: true, disableRefresh: true } };
+  const session = await auth.api.getSession(options);
+  if (!session) return null;
+  await syncDiscordMembership(session.user.id);
+  return auth.api.getSession(options);
 }
 
 export async function getApprovedSession(headers: Headers) {

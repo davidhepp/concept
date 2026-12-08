@@ -4,6 +4,7 @@ import {
   getAuthoritativeSessionFromCtx,
 } from "better-auth/api";
 import { isActiveAdmin } from "./policy";
+import { db } from "@/lib/db";
 
 // Protect the plugin's HTTP endpoints too, so direct API calls cannot bypass the dashboard's policy.
 export const adminEndpointGuard = createAuthMiddleware(async (ctx) => {
@@ -28,7 +29,7 @@ export const adminEndpointGuard = createAuthMiddleware(async (ctx) => {
       message: "Administrator access is required.",
     });
   const body = ctx.body as
-    | { userId?: string; data?: { role?: unknown; banned?: boolean } }
+    | { userId?: string; role?: unknown; data?: { role?: unknown; banned?: boolean } }
     | undefined;
   const changesSelfAccess =
     ["/admin/set-role", "/admin/ban-user", "/admin/remove-user"].includes(
@@ -40,4 +41,10 @@ export const adminEndpointGuard = createAuthMiddleware(async (ctx) => {
     throw new APIError("BAD_REQUEST", {
       message: "Use another administrator to manage your own account.",
     });
+  // An explicit admin revocation must not be silently undone by a Discord rule.
+  const requestedRole = ctx.path === "/admin/set-role" ? body?.role : ctx.path === "/admin/update-user" ? body?.data?.role : undefined;
+  const roles = typeof requestedRole === "string" ? requestedRole.split(",") : Array.isArray(requestedRole) ? requestedRole : [];
+  if (body?.userId && roles.length && roles.every((role) => ["guest", "user", "admin"].includes(String(role)))) {
+    await db.query('UPDATE "user" SET auto_approval_disabled=$2 WHERE id=$1', [body.userId, !roles.some((role) => role === "user" || role === "admin")]);
+  }
 });

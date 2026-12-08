@@ -42,7 +42,7 @@ export default function PrivacyPage() {
             </strong>{" "}
             your Discord user ID, display name, avatar, email address, and email
             verification status supplied during sign-in. The current OAuth
-            scopes are <code>identify</code> and <code>email</code>. Concept
+            scopes are <code>identify</code>, <code>email</code>, and <code>guilds.members.read</code>. Concept
             does not receive your Discord password.
           </li>
           <li>
@@ -65,7 +65,7 @@ export default function PrivacyPage() {
             <strong className="text-foreground">
               Administration and support:
             </strong>{" "}
-            account roles and approval status, bans and reasons, session revocation, and information
+            account roles and approval status, cached Discord server role IDs and check timestamps used for automatic approval and sidebar badges, bans and reasons, session revocation, and information
             you provide when contacting the operator.
           </li>
           <li>

@@ -3,9 +3,10 @@ import { db } from "@/lib/db";
 import { activityQuery } from "./queries.mjs";
 import type { VoiceOverview } from "./types";
 import { voicePeriods, type VoicePeriod } from "./period";
+import { getPlatformSettings } from "@/lib/platform/repository";
 
 export async function getVoiceOverview(viewerId: string, period: VoicePeriod = "month"): Promise<VoiceOverview> {
-  const guildId = process.env.DISCORD_GUILD_ID ?? "605325191991656470";
+  const { guildId } = await getPlatformSettings();
   const [activity, status] = await Promise.all([
     db.query(activityQuery, [guildId, viewerId, voicePeriods[period].days]),
     db.query(

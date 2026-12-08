@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { isActiveAdmin } from "@/lib/admin/policy";
-import { adminNavigation, isNavigationActive } from "@/lib/tools";
+import { adminNavigations, isNavigationActive } from "@/lib/tools";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -24,23 +24,22 @@ export function AdminNavigation({ pathname }: { pathname: string }) {
     !isActiveAdmin(session.user)
   )
     return null;
-  const active = isNavigationActive(pathname, "/admin");
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Administration</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
-          <SidebarMenuItem>
+          {adminNavigations.map((item) => <SidebarMenuItem key={item.href}>
             <SidebarMenuButton
-              isActive={active}
-              render={<Link href={adminNavigation.href} />}
-              aria-current={active ? "page" : undefined}
+              isActive={isNavigationActive(pathname,item.href)}
+              render={<Link href={item.href} />}
+              aria-current={isNavigationActive(pathname,item.href) ? "page" : undefined}
               onClick={() => setOpenMobile(false)}
             >
-              <adminNavigation.icon aria-hidden="true" />
-              <span>{adminNavigation.title}</span>
+              <item.icon aria-hidden="true" />
+              <span>{item.title}</span>
             </SidebarMenuButton>
-          </SidebarMenuItem>
+          </SidebarMenuItem>)}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
