@@ -74,7 +74,6 @@ export function WheelWorkspace() {
                 <div className="animate-in fade-in slide-in-from-bottom-2 space-y-2 motion-reduce:animate-none">
                   <div className="flex items-center justify-center gap-2 text-xs font-medium text-violet-300">
                     <Trophy className="size-4" aria-hidden="true" />
-                    Selected
                   </div>
                   <div className="flex items-center justify-center gap-3">
                     {visibleWinner.avatar && (
