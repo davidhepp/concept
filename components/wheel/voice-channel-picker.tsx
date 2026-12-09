@@ -45,7 +45,15 @@ export function VoiceChannelPicker({
         if (!response.ok)
           throw new Error(data.error ?? "Unable to load voice channels.");
         if (!signal?.aborted) {
-          setChannels(data.channels);
+          const nextChannels: WheelChannel[] = data.channels;
+          setChannels(nextChannels);
+          setSelectedId((current) =>
+            nextChannels.some((channel) => channel.id === current)
+              ? current
+              : nextChannels.length === 1
+                ? nextChannels[0].id
+                : null,
+          );
           setLoaded(true);
         }
       } catch (error) {
@@ -95,7 +103,7 @@ export function VoiceChannelPicker({
     <div className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="wheel-channel">Voice channel</Label>
-        <div className="flex min-w-0 gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <Select
             items={channels.map((channel) => ({
               value: channel.id,
@@ -105,7 +113,10 @@ export function VoiceChannelPicker({
             onValueChange={setSelectedId}
             disabled={disabled || loading || !channels.length}
           >
-            <SelectTrigger id="wheel-channel" className="h-9 min-w-0 flex-1">
+            <SelectTrigger
+              id="wheel-channel"
+              className="min-w-0 flex-1 data-[size=default]:h-9"
+            >
               <SelectValue
                 placeholder={loading ? "Loading channels…" : "Choose a channel"}
               />
